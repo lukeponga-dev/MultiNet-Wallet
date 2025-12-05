@@ -112,7 +112,7 @@ export async function decryptSecret(ciphertextHex: string, ivHex: string, passwo
 // --- Blockchain Actions ---
 
 function getRpcUrl(network: string): string | null {
-    const alchemyKey = process.env.NEXT_PUBLIC_ALCHEMY_KEY;
+    const alchemyKey = process.env.NEXT_PUBLIC_ALCHEMY_API_KEY;
     if (alchemyKey) {
         const alchemyUrls: { [key: string]: string } = {
             ethereum: `https://eth-mainnet.g.alchemy.com/v2/${alchemyKey}`,
@@ -128,7 +128,7 @@ function getRpcUrl(network: string): string | null {
     if (alchemyKey) {
         console.warn(`Alchemy key provided, but no specific endpoint for "${network}". Falling back to public RPC.`);
     } else {
-        console.warn("NEXT_PUBLIC_ALCHEMY_KEY not set. Using public RPCs. This may result in rate-limiting or instability.");
+        console.warn("NEXT_PUBLIC_ALCHEMY_API_KEY not set. Using public RPCs. This may result in rate-limiting or instability.");
     }
 
     const publicRpcs: { [key: string]: string } = {
