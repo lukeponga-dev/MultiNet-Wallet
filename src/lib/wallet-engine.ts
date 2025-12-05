@@ -111,11 +111,11 @@ export async function decryptSecret(ciphertextHex: string, ivHex: string, passwo
 
 // EVM actions
 const RPC_URLS: { [key: string]: string } = {
-    ethereum: "https://rpc.ankr.com/eth",
-    polygon: "https://rpc.ankr.com/polygon",
-    base: "https://rpc.ankr.com/base",
-    bnb: "https://rpc.ankr.com/bsc",
-    avalanche: "https://rpc.ankr.com/avalanche",
+    ethereum: "https://cloudflare-eth.com",
+    polygon: "https://polygon-rpc.com",
+    base: "https://mainnet.base.org",
+    bnb: "https://bsc-dataseed.binance.org",
+    avalanche: "https://api.avax.network/ext/bc/C/rpc",
     solana: "https://api.mainnet-beta.solana.com",
 };
 
