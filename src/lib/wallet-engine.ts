@@ -110,12 +110,14 @@ export async function decryptSecret(ciphertextHex: string, ivHex: string, passwo
 
 
 // EVM actions
+const ANKR_MULTICHAIN_RPC = "https://rpc.ankr.com/multichain/c5ce91497af29f726480e02c8b915bbc91ffe240697e99a14a55bf98d479d347";
+
 const RPC_URLS: { [key: string]: string } = {
-    ethereum: "https://rpc.ankr.com/eth",
-    polygon: "https://rpc.ankr.com/polygon",
-    base: "https://rpc.ankr.com/base",
-    bnb: "https://rpc.ankr.com/bsc",
-    avalanche: "https://rpc.ankr.com/avalanche",
+    ethereum: ANKR_MULTICHAIN_RPC,
+    polygon: ANKR_MULTICHAIN_RPC,
+    base: ANKR_MULTICHAIN_RPC,
+    bnb: ANKR_MULTICHAIN_RPC,
+    avalanche: ANKR_MULTICHAIN_RPC,
     solana: "https://api.mainnet-beta.solana.com",
 };
 
@@ -152,7 +154,7 @@ export const evm = {
 
         if (data.status === "0") {
             if (data.result?.includes("Invalid API Key")) {
-              console.error("Invalid Etherscan API Key. Please add a valid key to `lib/wallet-engine.ts`.");
+              console.error("Invalid Etherscan API Key. Please add a valid key to \`lib/wallet-engine.ts\`.");
             } else {
               console.error("API returned an error:", data.message, data.result);
             }
@@ -261,4 +263,5 @@ export const sol = {
   }
 };
 
+    
     
