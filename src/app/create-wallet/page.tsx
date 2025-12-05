@@ -44,6 +44,7 @@ export default function CreateWallet() {
   };
 
   const handleConfirmation = () => {
+    // Word indices are 0-based, so #4 is index 3, #9 is index 8
     const valid =
       confirmWords.w4.trim().toLowerCase() === words[3] &&
       confirmWords.w9.trim().toLowerCase() === words[8];
@@ -64,7 +65,9 @@ export default function CreateWallet() {
         const imported = importFromPhrase(mnemonic, network);
         const secretToEncrypt = imported.type === 'evm' ? imported.privateKey : Buffer.from(imported.secretKey).toString('hex');
         
-        const password = "user-chosen-pass"; // IMPORTANT: In a real app, get this from a secure user input.
+        // IMPORTANT: In a real app, this password should be securely collected from the user
+        // and not hardcoded. This is a temporary placeholder.
+        const password = "user-chosen-pass"; 
         
         const { ciphertext, iv } = await encryptSecret(secretToEncrypt, password);
         
@@ -151,7 +154,7 @@ export default function CreateWallet() {
                     <Input
                         id="w4"
                         value={confirmWords.w4}
-                        onChange={(e) => setConfirmWords({ ...confirmWords, w4: e.target.value.trim().toLowerCase() })}
+                        onChange={(e) => setConfirmWords({ ...confirmWords, w4: e.target.value })}
                         autoCapitalize="none" autoCorrect="off" spellCheck="false"
                     />
                 </div>
@@ -160,7 +163,7 @@ export default function CreateWallet() {
                     <Input
                         id="w9"
                         value={confirmWords.w9}
-                        onChange={(e) => setConfirmWords({ ...confirmWords, w9: e.target.value.trim().toLowerCase() })}
+                        onChange={(e) => setConfirmWords({ ...confirmWords, w9: e.target.value })}
                         autoCapitalize="none" autoCorrect="off" spellCheck="false"
                     />
                 </div>

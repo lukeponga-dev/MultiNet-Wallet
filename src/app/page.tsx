@@ -8,12 +8,16 @@ import { NetworkPill, NetworkModal } from "@/components/network-selector";
 import { TxItem } from "@/components/dashboard/transaction-history-item";
 import Link from "next/link";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { PlusCircle } from "lucide-react";
+import { PlusCircle, Wallet as WalletIcon } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuPortal
 } from "@/components/ui/dropdown-menu"
 import { useWallet } from "@/context/WalletContext";
 import { evm, sol } from "@/lib/wallet-engine";
@@ -27,7 +31,7 @@ export default function Home() {
   const [isReceiveModalOpen, setReceiveModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  const { wallets, activeWallet, transactions, setTransactions } = useWallet();
+  const { wallets, activeWallet, setActiveWallet, transactions, setTransactions } = useWallet();
   
   const networks = [
     { name: "Ethereum", token: "ETH", chainId: 1, status: "Connected" },
@@ -38,7 +42,10 @@ export default function Home() {
 
   useEffect(() => {
     async function fetchHistory() {
-      if (!activeWallet) return;
+      if (!activeWallet) {
+          setLoading(false);
+          return;
+      };
       setLoading(true);
       try {
         let history;
@@ -59,6 +66,7 @@ export default function Home() {
   }, [activeWallet, setTransactions]);
 
   const hasWallets = wallets.length > 0;
+  const otherWallets = wallets.filter(w => w.id !== activeWallet?.id);
 
   return (
     <div className="mx-auto max-w-md p-6 space-y-6 bg-background text-foreground font-body">
@@ -67,7 +75,7 @@ export default function Home() {
         <div className="flex items-center gap-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Add Wallet">
+                <Button variant="ghost" size="icon" aria-label="Menu">
                   <PlusCircle className="h-6 w-6"/>
                 </Button>
               </DropdownMenuTrigger>
@@ -78,6 +86,23 @@ export default function Home() {
                 <DropdownMenuItem asChild>
                   <Link href="/add-wallet">Import wallet</Link>
                 </DropdownMenuItem>
+                 {otherWallets.length > 0 && (
+                    <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                            <WalletIcon className="mr-2 h-4 w-4" />
+                            Switch Wallet
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuPortal>
+                        <DropdownMenuSubContent>
+                            {otherWallets.map(w => (
+                                <DropdownMenuItem key={w.id} onClick={() => setActiveWallet(w.id)}>
+                                    {w.name}
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuSubContent>
+                        </DropdownMenuPortal>
+                    </DropdownMenuSub>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
             <Avatar>

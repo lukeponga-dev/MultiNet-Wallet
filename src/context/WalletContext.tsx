@@ -2,7 +2,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { Wallet } from "@/lib/types"; // Assuming types are in a central place
+import { Wallet } from "@/lib/types";
 
 type Transaction = {
   hash: string;
@@ -12,8 +12,6 @@ type Transaction = {
   status: 'Confirmed' | 'Pending' | 'Failed';
   date: string;
   token: string;
-  type: string;
-  counterparty: string;
 };
 
 type WalletContextType = {
@@ -40,15 +38,29 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   
   const [activeWalletId, setActiveWalletId] = useState<string | null>(() => {
      if (typeof window !== 'undefined') {
-      return localStorage.getItem('activeWalletId');
+      const savedId = localStorage.getItem('activeWalletId');
+      // If no active wallet is saved, and there are wallets, default to the first one.
+      if (!savedId) {
+        const savedWallets = localStorage.getItem('wallets');
+        const parsedWallets = savedWallets ? JSON.parse(savedWallets) : [];
+        if (parsedWallets.length > 0) {
+          return parsedWallets[0].id;
+        }
+      }
+      return savedId;
     }
     return null;
   });
 
-  const activeWallet = wallets.find(w => w.id === activeWalletId) || null;
+  const activeWallet = wallets.find(w => w.id === activeWalletId) || (wallets.length > 0 ? wallets[0] : null);
 
   useEffect(() => {
     localStorage.setItem('wallets', JSON.stringify(wallets));
+    // If we are removing the last wallet, clear the active wallet id
+    if (wallets.length === 0) {
+        localStorage.removeItem('activeWalletId');
+        setActiveWalletId(null);
+    }
   }, [wallets]);
   
   useEffect(() => {
@@ -62,6 +74,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const addWallet = (wallet: Wallet) => {
     setWallets(prev => {
         const newWallets = [...prev, wallet];
+        // If this is the first wallet, make it active
         if (newWallets.length === 1) {
             setActiveWalletId(wallet.id);
         }

@@ -43,6 +43,9 @@ export function WalletCard({ wallet, onSend, onReceive }: WalletCardProps) {
       }
     }
     fetchBalance();
+    // Re-fetch balance every 30 seconds
+    const interval = setInterval(fetchBalance, 30000);
+    return () => clearInterval(interval);
   }, [wallet]);
 
 
