@@ -132,11 +132,11 @@ function getRpcUrl(network: string): string | null {
     }
 
     const publicRpcs: { [key: string]: string } = {
-        ethereum: "https://rpc.ankr.com/eth",
-        polygon: "https://rpc.ankr.com/polygon",
-        base: "https://rpc.ankr.com/base",
-        bnb: "https://rpc.ankr.com/bsc",
-        avalanche: "https://rpc.ankr.com/avalanche",
+      ethereum: "https://eth-mainnet.public.blastapi.io",
+      polygon: "https://polygon-mainnet.public.blastapi.io",
+      base: "https://base-mainnet.public.blastapi.io",
+      bnb: "https://bsc-mainnet.public.blastapi.io",
+      avalanche: "https://ava-mainnet.public.blastapi.io",
     };
     return publicRpcs[network] || null;
 }
@@ -295,5 +295,3 @@ export const sol = {
       }
   }
 };
-
-    
