@@ -1,3 +1,4 @@
+
 "use client";
 
 import { ethers } from "ethers";
@@ -113,45 +114,51 @@ export async function decryptSecret(ciphertextHex: string, ivHex: string, passwo
 function getRpcUrl(network: string): string | null {
     const alchemyKey = process.env.NEXT_PUBLIC_ALCHEMY_KEY;
     if (alchemyKey) {
-        const urls: { [key: string]: string } = {
+        const alchemyUrls: { [key: string]: string } = {
             ethereum: `https://eth-mainnet.g.alchemy.com/v2/${alchemyKey}`,
             polygon: `https://polygon-mainnet.g.alchemy.com/v2/${alchemyKey}`,
             base: `https://base-mainnet.g.alchemy.com/v2/${alchemyKey}`,
             avalanche: `https://avax-mainnet.g.alchemy.com/v2/${alchemyKey}`,
-            bnb: `https://bsc-mainnet.g.alchemy.com/v2/${alchemyKey}`, // Note: BNB may have different support on Alchemy
+            bnb: `https://bsc-mainnet.g.alchemy.com/v2/${alchemyKey}`, // Note: Not a standard Alchemy endpoint
         };
-        return urls[network] || null;
+        if (alchemyUrls[network]) return alchemyUrls[network];
     }
     
-    // Fallback to public RPCs if no Alchemy key is provided
-    console.warn("NEXT_PUBLIC_ALCHEMY_KEY not set. Using public RPCs. This may result in rate-limiting or instability.");
+    // Fallback to public RPCs if no Alchemy key is provided or network not in alchemy list
+    if (alchemyKey) {
+        console.warn(`Alchemy key provided, but no specific endpoint for "${network}". Falling back to public RPC.`);
+    } else {
+        console.warn("NEXT_PUBLIC_ALCHEMY_KEY not set. Using public RPCs. This may result in rate-limiting or instability.");
+    }
+
     const publicRpcs: { [key: string]: string } = {
-        ethereum: "https://mainnet.infura.io/v3/9aa3d95b3bc440fa88ea12eaa4456161",
-        polygon: "https://polygon-rpc.com",
-        base: "https://mainnet.base.org",
-        bnb: "https://bsc-dataseed.binance.org/",
-        avalanche: "https://api.avax.network/ext/bc/C/rpc",
+        ethereum: "https://rpc.ankr.com/eth",
+        polygon: "https://rpc.ankr.com/polygon",
+        base: "https://rpc.ankr.com/base",
+        bnb: "https://rpc.ankr.com/bsc",
+        avalanche: "https://rpc.ankr.com/avalanche",
     };
     return publicRpcs[network] || null;
 }
 
 function getApiUrl(network: string): string | null {
     const etherscanKey = process.env.NEXT_PUBLIC_ETHERSCAN_KEY;
+    
     if (!etherscanKey) {
         console.warn("NEXT_PUBLIC_ETHERSCAN_KEY not set. Transaction history may be unavailable or rate-limited.");
     }
     const keyParam = etherscanKey ? `&apikey=${etherscanKey}` : "";
 
-    const urls: { [key: string]: string } = {
-        ethereum: `https://api.etherscan.io/api?module=account&action=txlist`,
-        polygon: `https://api.polygonscan.com/api?module=account&action=txlist`,
-        base: `https://api.basescan.org/api?module=account&action=txlist`,
-        bnb: `https://api.bscscan.com/api?module=account&action=txlist`,
-        avalanche: `https://api.snowtrace.io/api?module=account&action=txlist`,
+    const apiUrls: { [key: string]: string } = {
+        ethereum: 'https://api.etherscan.io/api',
+        polygon: 'https://api.polygonscan.com/api',
+        base: 'https://api.basescan.org/api',
+        bnb: 'https://api.bscscan.com/api',
+        avalanche: 'https://api.snowtrace.io/api',
     };
 
-    const baseUrl = urls[network];
-    return baseUrl ? `${baseUrl}${keyParam}` : null;
+    const baseUrl = apiUrls[network];
+    return baseUrl ? `${baseUrl}?module=account&action=txlist${keyParam}` : null;
 }
 
 
@@ -178,6 +185,10 @@ export const evm = {
     const url = `${baseUrl}&address=${address}&startblock=0&endblock=99999999&sort=desc`;
     try {
         const res = await fetch(url);
+        if (!res.ok) {
+            console.error(`Etherscan API request failed with status ${res.status}`);
+            return [];
+        }
         const data = await res.json();
 
         if (data.status === "0") {
@@ -284,3 +295,5 @@ export const sol = {
       }
   }
 };
+
+    
