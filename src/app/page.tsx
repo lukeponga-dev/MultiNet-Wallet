@@ -18,13 +18,17 @@ import {
 import { SendModal } from "@/components/dashboard/send-modal";
 import { ReceiveModal } from "@/components/dashboard/receive-modal";
 
-type Wallet = {
+export type Wallet = {
   id: string;
   name: string;
   address: string;
   balance: number;
   network: string;
   type: 'evm' | 'solana';
+  encryptedSecret: {
+    ciphertext: string;
+    iv: string;
+  }
 };
 
 
@@ -38,12 +42,15 @@ export default function Home() {
 
 
   useEffect(() => {
+    // This effect runs only on the client
     const storedWallets = JSON.parse(localStorage.getItem("wallets") || "[]");
     const activeId = localStorage.getItem("activeWalletId");
-    const active = storedWallets.find((w: Wallet) => w.id === activeId) || storedWallets[0] || null;
     
-    setWallets(storedWallets);
-    setActiveWallet(active);
+    if (storedWallets.length > 0) {
+      const active = storedWallets.find((w: Wallet) => w.id === activeId) || storedWallets[0];
+      setWallets(storedWallets);
+      setActiveWallet(active);
+    }
   }, []);
 
 

@@ -7,15 +7,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { evm, sol } from "@/lib/wallet-engine";
+import { evm, sol, decryptSecret } from "@/lib/wallet-engine";
+import type { Wallet } from "@/app/page";
 
 // This is a placeholder. In a real app, you would have a more robust system.
-const RPC_URLS = {
+const RPC_URLS: { [key: string]: string } = {
     ethereum: "https://rpc.ankr.com/eth",
+    polygon: "https://rpc.ankr.com/polygon",
+    base: "https://rpc.ankr.com/base",
+    bnb: "https://rpc.ankr.com/bsc",
+    avalanche: "https://rpc.ankr.com/avalanche",
     solana: "https://api.mainnet-beta.solana.com",
 };
 
-export function SendModal({ open, onClose, wallet }) {
+export function SendModal({ open, onClose, wallet }: { open: boolean, onClose: () => void, wallet: Wallet }) {
     const [to, setTo] = useState("");
     const [amount, setAmount] = useState("");
     const [loading, setLoading] = useState(false);
@@ -30,27 +35,19 @@ export function SendModal({ open, onClose, wallet }) {
         setLoading(true);
         try {
             // This is a simplified example. A real app needs to securely retrieve the decrypted private/secret key.
-            // For now, we're assuming the key is available, which is NOT secure.
             const password = "user-chosen-pass";
-            // const decryptedSecret = await decryptSecret(...);
+            const decryptedSecret = await decryptSecret(wallet.encryptedSecret.ciphertext, wallet.encryptedSecret.iv, password);
             
             let txHash;
-            // The logic to retrieve the encrypted secret and decrypt it is missing here
-            // for simplicity. In a real app this must be implemented securely.
-            const secret = "retrieved-and-decrypted-secret-placeholder";
-
 
             if (wallet.type === "evm") {
                 const rpcUrl = RPC_URLS[wallet.network] || RPC_URLS.ethereum;
-                // txHash = await evm.send(rpcUrl, secret, to, amount);
-                console.log("Simulating EVM send:", { to, amount, rpcUrl });
-                txHash = `0x${[...Array(64)].map(() => Math.floor(Math.random() * 16).toString(16)).join('')}`;
+                const tx = await evm.send(rpcUrl, decryptedSecret, to, amount);
+                txHash = tx.hash;
             } else {
                 const rpcUrl = RPC_URLS.solana;
-                // const secretKey = Uint8Array.from(Buffer.from(secret, 'hex'));
-                // txHash = await sol.send(rpcUrl, secretKey, to, amount);
-                console.log("Simulating Solana send:", { to, amount, rpcUrl });
-                txHash = [...Array(64)].map(() => Math.floor(Math.random() * 16).toString(16)).join('');
+                const secretKey = Uint8Array.from(Buffer.from(decryptedSecret, 'hex'));
+                txHash = await sol.send(rpcUrl, secretKey, to, amount);
             }
             
             toast({
@@ -68,11 +65,19 @@ export function SendModal({ open, onClose, wallet }) {
             });
         } finally {
             setLoading(false);
+            setTo("");
+            setAmount("");
         }
     };
 
     return (
-        <Dialog open={open} onOpenChange={onClose}>
+        <Dialog open={open} onOpenChange={(isOpen) => {
+          if (!isOpen) {
+            setTo("");
+            setAmount("");
+            onClose();
+          }
+        }}>
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle className="font-headline">Send from {wallet.name}</DialogTitle>
@@ -98,3 +103,4 @@ export function SendModal({ open, onClose, wallet }) {
         </Dialog>
     );
 }
+
