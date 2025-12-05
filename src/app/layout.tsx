@@ -8,11 +8,13 @@ import { WalletProvider } from '@/context/WalletContext';
 
 const fontBody = Inter({
   subsets: ['latin'],
+  display: 'swap',
   variable: '--font-body',
 });
 
 const fontHeadline = Space_Grotesk({
   subsets: ['latin'],
+  display: 'swap',
   variable: '--font-headline',
 });
 
