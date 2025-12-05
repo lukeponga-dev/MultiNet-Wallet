@@ -82,8 +82,8 @@ export function WalletCard({ wallet, onSend, onReceive }: WalletCardProps) {
         )}
       </CardContent>
       <CardFooter className="gap-2">
-        <Button className="w-full" onClick={onSend}><ArrowUpRight className="mr-2 h-4 w-4"/>Send</Button>
-        <Button className="w-full" variant="secondary" onClick={onReceive}><ArrowDownLeft className="mr-2 h-4 w-4"/>Receive</Button>
+        <Button className="w-full font-headline" onClick={onSend}><ArrowUpRight className="mr-2 h-4 w-4"/>Send</Button>
+        <Button className="w-full font-headline" variant="secondary" onClick={onReceive}><ArrowDownLeft className="mr-2 h-4 w-4"/>Receive</Button>
       </CardFooter>
     </Card>
   );
