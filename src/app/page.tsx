@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -24,6 +23,7 @@ import { evm, sol } from "@/lib/wallet-engine";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SendModal } from "@/components/dashboard/send-modal";
 import { ReceiveModal } from "@/components/dashboard/receive-modal";
+import { DarkModeToggle } from "@/components/dashboard/dark-mode-toggle";
 
 export default function Home() {
   const [netOpen, setNetOpen] = useState(false);
@@ -107,6 +107,7 @@ export default function Home() {
       <header className="flex items-center justify-between">
         <NetworkPill current={activeNetwork} onOpen={() => setNetOpen(true)} disabled={activeWallet?.type === 'solana'} />
         <div className="flex items-center gap-2">
+            <DarkModeToggle />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" aria-label="Menu">
