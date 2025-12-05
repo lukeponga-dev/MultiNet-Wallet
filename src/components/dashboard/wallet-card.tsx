@@ -1,13 +1,22 @@
 
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Copy } from "lucide-react";
+import { Copy, ArrowUpRight, ArrowDownLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 
-export function WalletCard({ name, address, balance }: { name: string, address: string, balance: number }) {
+type WalletCardProps = {
+  name: string;
+  address: string;
+  balance: number;
+  onSend: () => void;
+  onReceive: () => void;
+};
+
+
+export function WalletCard({ name, address, balance, onSend, onReceive }: WalletCardProps) {
   const { toast } = useToast();
   const short = `${address?.slice(0, 6)}…${address?.slice(-4)}`;
 
@@ -28,8 +37,16 @@ export function WalletCard({ name, address, balance }: { name: string, address: 
         </div>
       </CardHeader>
       <CardContent>
-        <p className="mt-2 text-2xl font-bold">${Number(balance).toLocaleString()}</p>
+        <p className="mt-2 text-2xl font-bold">${Number(balance || 0).toLocaleString()}</p>
       </CardContent>
+      <CardFooter className="gap-2">
+        <Button className="w-full font-headline" onClick={onSend}>
+            <ArrowUpRight className="mr-2 h-4 w-4" /> Send
+        </Button>
+        <Button variant="secondary" className="w-full font-headline" onClick={onReceive}>
+            <ArrowDownLeft className="mr-2 h-4 w-4" /> Receive
+        </Button>
+      </CardFooter>
     </Card>
   );
 }

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { WalletCard } from "@/components/dashboard/wallet-card";
 import { NetworkPill, NetworkModal } from "@/components/network-selector";
@@ -15,10 +15,38 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { SendModal } from "@/components/dashboard/send-modal";
+import { ReceiveModal } from "@/components/dashboard/receive-modal";
+
+type Wallet = {
+  id: string;
+  name: string;
+  address: string;
+  balance: number;
+  network: string;
+  type: 'evm' | 'solana';
+};
 
 
 export default function Home() {
   const [netOpen, setNetOpen] = useState(false);
+  const [wallets, setWallets] = useState<Wallet[]>([]);
+  const [activeWallet, setActiveWallet] = useState<Wallet | null>(null);
+
+  const [sendOpen, setSendOpen] = useState(false);
+  const [receiveOpen, setReceiveOpen] = useState(false);
+
+
+  useEffect(() => {
+    const storedWallets = JSON.parse(localStorage.getItem("wallets") || "[]");
+    const activeId = localStorage.getItem("activeWalletId");
+    const active = storedWallets.find((w: Wallet) => w.id === activeId) || storedWallets[0] || null;
+    
+    setWallets(storedWallets);
+    setActiveWallet(active);
+  }, []);
+
+
   const networks = [
     { name: "Ethereum", token: "ETH", chainId: 1, status: "Connected" },
     { name: "Polygon", token: "MATIC", chainId: 137, status: "Connected" },
@@ -26,10 +54,7 @@ export default function Home() {
   ];
   const [current, setCurrent] = useState(networks[0]);
 
-  const wallets = [
-    { name: "Main Wallet", address: "0xAbcdef1234567890abcdef1234567890abcdef12", balance: 12450.32 },
-    { name: "Test Wallet", address: "0xDef9876543210abcdef9876543210abcdef9876", balance: 320.04 },
-  ];
+  
   const txs = [
     { type: "Sent", amount: "0.05", token: "ETH", counterparty: "0x123…", status: "Confirmed" },
     { type: "Received", amount: "10", token: "MATIC", counterparty: "0x456…", status: "Pending" },
@@ -37,6 +62,17 @@ export default function Home() {
   ];
 
   const hasWallets = wallets.length > 0;
+
+  const handleOpenSend = (wallet: Wallet) => {
+    setActiveWallet(wallet);
+    setSendOpen(true);
+  }
+
+  const handleOpenReceive = (wallet: Wallet) => {
+    setActiveWallet(wallet);
+    setReceiveOpen(true);
+  }
+
 
   return (
     <div className="mx-auto max-w-md p-6 space-y-6 bg-background text-foreground font-body">
@@ -67,7 +103,14 @@ export default function Home() {
       {hasWallets ? (
         <>
             <section className="space-y-4">
-                {wallets.map((w) => <WalletCard key={w.address} {...w} />)}
+                {wallets.map((w) => (
+                  <WalletCard 
+                    key={w.id} 
+                    {...w}
+                    onSend={() => handleOpenSend(w)}
+                    onReceive={() => handleOpenReceive(w)}
+                  />
+                ))}
             </section>
 
             <section>
@@ -99,6 +142,21 @@ export default function Home() {
         onSelect={(n) => { setCurrent(n); setNetOpen(false); }}
         onClose={() => setNetOpen(false)}
       />
+
+      {activeWallet && (
+        <>
+          <SendModal 
+            open={sendOpen}
+            onClose={() => setSendOpen(false)}
+            wallet={activeWallet}
+          />
+          <ReceiveModal
+            open={receiveOpen}
+            onClose={() => setReceiveOpen(false)}
+            address={activeWallet.address}
+          />
+        </>
+      )}
     </div>
   );
 }
