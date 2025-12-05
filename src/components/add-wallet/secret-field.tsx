@@ -28,4 +28,3 @@ export function SecretField({ label = "Private key", value, onChange }: { label?
     </div>
   );
 }
-

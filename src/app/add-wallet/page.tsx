@@ -11,8 +11,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useToast } from "@/hooks/use-toast";
-import { importFromPhrase, importFromPrivateKey } from "@/lib/wallet-engine";
 
 export default function AddWallet() {
   const [method, setMethod] = useState("phrase"); // "phrase" | "key"
@@ -20,58 +18,23 @@ export default function AddWallet() {
   const [pk, setPk] = useState("");
   const [name, setName] = useState("");
   const [primaryNet, setPrimaryNet] = useState("ethereum");
-  const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
-  const { toast } = useToast();
 
   const validPhrase = words.every(w => w.length > 0);
-  const validKey = pk.length > 0; // Simple check, real validation is in engine
+  const validKey = pk.length > 0; // Simple check for now
   const canContinue = method === "phrase" ? validPhrase : validKey;
 
   const handleContinue = () => {
-    setError(null);
-    try {
-      let wallet;
-      if (method === 'phrase') {
-        const phrase = words.join(' ');
-        wallet = importFromPhrase(phrase, primaryNet);
-      } else {
-        wallet = importFromPrivateKey(pk, primaryNet);
-      }
-      
-      console.log("Successfully imported wallet:", {
-        name: name || "New Wallet",
-        network: primaryNet,
-        address: wallet.publicAddress,
-        // In a real app, never log private keys or secrets
-      });
-
-      toast({
-        title: "Wallet imported!",
-        description: "Your new wallet has been successfully imported.",
-      });
-
-      // In a real app, you would securely store the encrypted key and other details
-      // then navigate to the main dashboard.
-      router.push("/");
-
-    } catch (e: any) {
-      console.error("Failed to import wallet:", e);
-      setError(e.message || "An unknown error occurred.");
-      toast({
-        variant: "destructive",
-        title: "Import Failed",
-        description: e.message || "Could not import the wallet. Please check your details and try again.",
-      });
-    }
+    // Logic to import wallet using wallet-engine
+    console.log("Importing wallet...", { method, words: words.join(' '), pk, name, primaryNet });
+    // On success, redirect to home
+    // router.push("/");
   };
-
+  
   const switchMethod = (newMethod: string) => {
     if (newMethod !== method) {
       setMethod(newMethod);
       setWords(Array(12).fill(""));
       setPk("");
-      setError(null);
     }
   };
 
@@ -99,10 +62,6 @@ export default function AddWallet() {
           <p className="text-sm text-muted-foreground text-center">Paste your private key. Keep it secret, keep it safe.</p>
           <SecretField value={pk} onChange={setPk} />
         </div>
-      )}
-
-      {error && (
-        <p className="text-sm font-medium text-destructive">{error}</p>
       )}
 
       <div className="space-y-4">
