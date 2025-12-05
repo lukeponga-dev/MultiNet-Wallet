@@ -41,6 +41,76 @@ export function importFromPrivateKey(secret: string | Uint8Array, network = "eth
   }
 }
 
+// Encrypt private key with WebCrypto
+export async function encryptSecret(secret: string, password: string) {
+    const enc = new TextEncoder();
+    const keyMaterial = await crypto.subtle.importKey(
+      "raw",
+      enc.encode(password),
+      { name: "PBKDF2" },
+      false,
+      ["deriveKey"]
+    );
+    const key = await crypto.subtle.deriveKey(
+      {
+        name: "PBKDF2",
+        salt: enc.encode("wallet-salt"), // Use a unique salt per user in a real app
+        iterations: 100000,
+        hash: "SHA-256",
+      },
+      keyMaterial,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"]
+    );
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ciphertext = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv },
+      key,
+      enc.encode(secret)
+    );
+    // Return iv and ciphertext as hex strings for easier storage
+    return { 
+        ciphertext: Buffer.from(ciphertext).toString('hex'), 
+        iv: Buffer.from(iv).toString('hex') 
+    };
+}
+  
+// Decrypt private key
+export async function decryptSecret(ciphertext: string, iv: string, password: string) {
+    const enc = new TextEncoder();
+    const keyMaterial = await crypto.subtle.importKey(
+      "raw",
+      enc.encode(password),
+      { name: "PBKDF2" },
+      false,
+      ["deriveKey"]
+    );
+    const key = await crypto.subtle.deriveKey(
+      {
+        name: "PBKDF2",
+        salt: enc.encode("wallet-salt"),
+        iterations: 100000,
+        hash: "SHA-256",
+      },
+      keyMaterial,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"]
+    );
+
+    const ivArray = new Uint8Array(Buffer.from(iv, 'hex'));
+    const ciphertextArray = new Uint8Array(Buffer.from(ciphertext, 'hex'));
+
+    const decrypted = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: ivArray },
+      key,
+      ciphertextArray
+    );
+    return new TextDecoder().decode(decrypted);
+}
+
+
 // EVM actions
 export const evm = {
   async getBalance(rpcUrl: string, address: string) {
@@ -83,3 +153,4 @@ export const sol = {
     return sig;
   },
 };
+

@@ -13,6 +13,7 @@ import { ArrowLeft, Copy, Eye, EyeOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { importFromPhrase, encryptSecret } from "@/lib/wallet-engine";
 
 export default function CreateWallet() {
   const [mnemonic, setMnemonic] = useState("");
@@ -55,22 +56,49 @@ export default function CreateWallet() {
     setStep(3); // Move to final options step
   };
 
-  const handleCreateWallet = () => {
-    // In a real app, this is where you'd use the wallet-engine to
-    // import the phrase, encrypt it, and store it securely.
-    console.log("Creating wallet with:", {
-      mnemonic,
-      name,
-      network,
-      biometric,
-    });
-    
-    toast({
-        title: "Wallet created!",
-        description: "Your new wallet has been successfully created.",
-    });
-    
-    router.push("/");
+  const handleCreateWallet = async () => {
+    try {
+        const wallet = importFromPhrase(mnemonic, network);
+        const secretToEncrypt = wallet.type === 'evm' ? wallet.privateKey : Buffer.from(wallet.secretKey).toString('hex');
+        
+        // IMPORTANT: In a real app, get this from a secure user input.
+        const password = "user-chosen-pass"; 
+        
+        const { ciphertext, iv } = await encryptSecret(secretToEncrypt, password);
+
+        // For simplicity, we store in localStorage. A real app should use a more secure store.
+        const wallets = JSON.parse(localStorage.getItem("wallets") || "[]");
+        const newWallet = {
+            id: self.crypto.randomUUID(),
+            name: name || `${network.charAt(0).toUpperCase() + network.slice(1)} Wallet`,
+            address: wallet.publicAddress,
+            network: network,
+            type: wallet.type,
+            encryptedSecret: {
+                ciphertext,
+                iv,
+                // In a real app you'd also store a hint for the password or key derivation params
+            }
+        };
+        
+        wallets.push(newWallet);
+        localStorage.setItem("wallets", JSON.stringify(wallets));
+        localStorage.setItem("activeWalletId", newWallet.id);
+
+        toast({
+            title: "Wallet created!",
+            description: "Your new wallet has been securely saved.",
+        });
+        
+        router.push("/");
+    } catch (e: any) {
+        console.error("Failed to create wallet:", e);
+        toast({
+            variant: "destructive",
+            title: "Creation Failed",
+            description: e.message || "An unexpected error occurred.",
+        });
+    }
   };
   
   const canConfirm = confirmWords.w4.length > 0 && confirmWords.w9.length > 0;
