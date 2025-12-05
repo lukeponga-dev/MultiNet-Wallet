@@ -29,7 +29,12 @@ export default function Home() {
   const [netOpen, setNetOpen] = useState(false);
   const [isSendModalOpen, setSendModalOpen] = useState(false);
   const [isReceiveModalOpen, setReceiveModalOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const { 
     wallets, 
@@ -45,11 +50,11 @@ export default function Home() {
   useEffect(() => {
     async function fetchHistory() {
       if (!activeWallet) {
-          setLoading(false);
+          setHistoryLoading(false);
           setTransactions([]);
           return;
       };
-      setLoading(true);
+      setHistoryLoading(true);
       try {
         let history;
         if (activeWallet.type === 'evm') {
@@ -62,14 +67,40 @@ export default function Home() {
         console.error("Failed to fetch transaction history:", error);
         setTransactions([]);
       } finally {
-        setLoading(false);
+        setHistoryLoading(false);
       }
     }
-    fetchHistory();
-  }, [activeWallet, activeNetwork, setTransactions]);
+    if (isClient) {
+      fetchHistory();
+    }
+  }, [activeWallet, activeNetwork, setTransactions, isClient]);
 
   const hasWallets = wallets.length > 0;
   const otherWallets = wallets.filter(w => w.id !== activeWallet?.id);
+
+  if (!isClient) {
+    return (
+        <div className="mx-auto max-w-md p-6 space-y-6 bg-background text-foreground font-body">
+            <header className="flex items-center justify-between">
+                <Skeleton className="h-8 w-28 rounded-full" />
+                <div className="flex items-center gap-2">
+                    <Skeleton className="h-10 w-10" />
+                    <Skeleton className="h-10 w-10 rounded-full" />
+                </div>
+            </header>
+            <section className="space-y-4">
+                <Skeleton className="h-48 w-full" />
+            </section>
+            <section>
+                <h2 className="mb-2 text-lg font-headline">Recent activity</h2>
+                <div className="space-y-3">
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                </div>
+            </section>
+        </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-md p-6 space-y-6 bg-background text-foreground font-body">
@@ -127,7 +158,7 @@ export default function Home() {
             <section>
                 <h2 className="mb-2 text-lg font-headline">Recent activity</h2>
                 <div className="flex flex-col">
-                  {loading ? (
+                  {historyLoading ? (
                     <div className="space-y-3">
                       <Skeleton className="h-12 w-full" />
                       <Skeleton className="h-12 w-full" />
