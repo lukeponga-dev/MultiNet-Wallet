@@ -1,40 +1,45 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export function NetworkPill({ current, onOpen }: { current: { name: string }, onOpen: () => void }) {
   return (
-    <button onClick={onOpen} className="rounded-full border border-input px-3 py-1 text-sm font-headline">
-      {current.name} · Connected ▼
+    <button onClick={onOpen} className="rounded-full border border-input bg-background hover:bg-accent hover:text-accent-foreground px-3 py-1 text-sm font-headline flex items-center gap-2 transition-colors">
+      <span className="h-2 w-2 rounded-full bg-green-500"></span>
+      {current.name}
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="opacity-50"><path d="m6 9 6 6 6-6"/></svg>
     </button>
   );
 }
 
 export function NetworkModal({ open, networks, onSelect, onClose }: { open: boolean, networks: any[], onSelect: (n: any) => void, onClose: () => void }) {
-  if (!open) return null;
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40">
-      <div className="w-full sm:w-[480px] rounded-t-2xl sm:rounded-2xl bg-background p-4 font-body">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-headline">Select network</h2>
-          <button onClick={onClose} className="text-sm">Close</button>
-        </div>
-        <ul className="mt-2 divide-y divide-border">
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[480px] p-0">
+        <DialogHeader className="p-6 pb-4">
+          <DialogTitle className="font-headline text-lg">Select network</DialogTitle>
+        </DialogHeader>
+        <ul className="divide-y divide-border px-6">
           {networks.map((n) => (
             <li key={n.chainId ?? n.name} className="flex items-center justify-between py-3">
-              <div>
-                <p className="font-medium font-headline">{n.name} <span className="text-xs text-muted-foreground">{n.token}</span></p>
-                <p className="text-xs text-muted-foreground">Chain ID: {n.chainId ?? "—"} · {n.status}</p>
+              <div className="flex items-center gap-3">
+                <span className="h-2 w-2 rounded-full bg-green-500"></span>
+                <div>
+                    <p className="font-medium font-headline">{n.name} <span className="text-xs text-muted-foreground">{n.token}</span></p>
+                    <p className="text-xs text-muted-foreground">Chain ID: {n.chainId ?? "—"} · {n.status}</p>
+                </div>
               </div>
               <Button variant="ghost" onClick={() => onSelect(n)}>Switch</Button>
             </li>
           ))}
         </ul>
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 flex gap-2 p-6 pt-4 bg-muted/50 rounded-b-lg">
           <Button variant="ghost">Manage RPC endpoints</Button>
           <Button>Add custom network</Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

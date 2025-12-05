@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState }from "react";
+import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ export function PhraseInput({ count = 12, value = [], onChange, errorIndex = nul
     setWords(next);
     onChange?.(next);
   };
-
+  
   const handlePaste = async () => {
     try {
       const text = await navigator.clipboard.readText();
@@ -33,30 +34,31 @@ export function PhraseInput({ count = 12, value = [], onChange, errorIndex = nul
     }
   };
 
+
   return (
-    <div>
-        <div className="flex justify-end mb-2">
-            <Button variant="link" size="sm" onClick={handlePaste} className="text-xs">Paste</Button>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <div className="space-y-2">
+       <div className="flex justify-end">
+        <Button variant="link" size="sm" onClick={handlePaste} className="text-xs h-auto p-0">Paste</Button>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {words.map((w, i) => (
-            <div key={i} className="flex items-center gap-2">
+          <div key={i} className="flex items-center gap-2">
             <span className="w-6 text-xs text-muted-foreground">{i + 1}</span>
             <Input
-                inputMode="text"
-                autoCapitalize="none"
-                autoCorrect="off"
-                className={cn(
+              inputMode="text"
+              autoCapitalize="none"
+              autoCorrect="off"
+              className={cn(
                 "flex-1 text-sm",
                 errorIndex === i ? "border-destructive" : ""
-                )}
-                placeholder="word"
-                value={w}
-                onChange={(e) => update(i, e.target.value)}
+              )}
+              placeholder="word"
+              value={w}
+              onChange={(e) => update(i, e.target.value)}
             />
-            </div>
+          </div>
         ))}
-        </div>
+      </div>
     </div>
   );
 }

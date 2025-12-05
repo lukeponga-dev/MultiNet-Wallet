@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -9,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 export default function AddWallet() {
   const [method, setMethod] = useState("phrase"); // "phrase" | "key"
@@ -16,10 +18,18 @@ export default function AddWallet() {
   const [pk, setPk] = useState("");
   const [name, setName] = useState("");
   const [primaryNet, setPrimaryNet] = useState("ethereum");
+  const router = useRouter();
 
   const validPhrase = words.every(w => w.length > 0);
   const validKey = pk.length >= 64;
   const canContinue = method === "phrase" ? validPhrase : validKey;
+
+  const handleContinue = () => {
+    // Here you would typically call the wallet engine to import/create the wallet
+    // and then store it securely. For now, we just navigate back home.
+    console.log("Adding wallet:", { method, name, primaryNet, phrase: words.join(' '), pk });
+    router.push("/");
+  };
 
   return (
     <div className="mx-auto max-w-md p-6 space-y-6 bg-background text-foreground font-body">
@@ -31,23 +41,23 @@ export default function AddWallet() {
       </header>
 
       <div className="flex gap-2">
-        <Button variant={method === "phrase" ? "default" : "ghost"} onClick={() => setMethod("phrase")} className="font-headline">Recovery phrase</Button>
-        <Button variant={method === "key" ? "default" : "ghost"} onClick={() => setMethod("key")} className="font-headline">Private key</Button>
+        <Button variant={method === "phrase" ? "secondary" : "ghost"} onClick={() => setMethod("phrase")} className="font-headline flex-1">Recovery phrase</Button>
+        <Button variant={method === "key" ? "secondary" : "ghost"} onClick={() => setMethod("key")} className="font-headline flex-1">Private key</Button>
       </div>
 
       {method === "phrase" ? (
-        <>
+        <div className="space-y-2">
           <p className="text-sm text-muted-foreground">Enter your 12 or 24-word recovery phrase. We never upload or share your words.</p>
           <PhraseInput count={12} value={words} onChange={setWords} />
         </>
       ) : (
-        <>
+        <div className="space-y-2">
           <p className="text-sm text-muted-foreground">Paste your private key. Keep it secret, keep it safe.</p>
           <SecretField value={pk} onChange={setPk} />
         </>
       )}
 
-      <div className="space-y-3">
+      <div className="space-y-4">
         <div className="space-y-1">
           <Label htmlFor="wallet-name" className="font-headline">Wallet name (optional)</Label>
           <Input id="wallet-name" value={name} onChange={(e) => setName(e.target.value)} />
@@ -71,7 +81,7 @@ export default function AddWallet() {
         </div>
       </div>
 
-      <Button disabled={!canContinue} className="w-full font-headline">Continue</Button>
+      <Button disabled={!canContinue} onClick={handleContinue} className="w-full font-headline">Continue</Button>
     </div>
   );
 }

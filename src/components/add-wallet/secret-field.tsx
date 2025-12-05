@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -9,7 +10,7 @@ export function SecretField({ label = "Private key", value, onChange }: { label?
   const [show, setShow] = useState(false);
   return (
     <div className="space-y-1">
-      <Label>{label}</Label>
+      <Label className="font-headline">{label}</Label>
       <div className="relative">
         <Input
           type={show ? "text" : "password"}
@@ -18,11 +19,13 @@ export function SecretField({ label = "Private key", value, onChange }: { label?
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck="false"
+          className="pr-12"
         />
-        <Button type="button" variant="link" size="sm" onClick={() => setShow(s => !s)} className="absolute right-0 top-1/2 -translate-y-1/2 text-xs text-primary">
+        <Button type="button" variant="link" size="sm" onClick={() => setShow(s => !s)} className="absolute right-1 top-1/2 -translate-y-1/2 text-xs text-primary h-auto">
           {show ? "Hide" : "Show"}
         </Button>
       </div>
     </div>
   );
 }
+

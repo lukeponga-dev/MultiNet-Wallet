@@ -1,10 +1,13 @@
+
+"use client";
+
 import { ethers } from "ethers";
 import * as bip39 from "bip39";
 import { derivePath } from "ed25519-hd-key"; // for Solana BIP44
 import nacl from "tweetnacl";
 import { PublicKey, Connection, Transaction, SystemProgram } from "@solana/web3.js";
 
-export const PATHS = {
+export const PATHS: { [key: string]: string } = {
   ethereum: "m/44'/60'/0'/0/0",
   polygon: "m/44'/60'/0'/0/0",
   bnb: "m/44'/60'/0'/0/0",
@@ -22,7 +25,7 @@ export function importFromPhrase(phrase: string, network = "ethereum") {
     return { type: "solana", publicAddress: new PublicKey(kp.publicKey).toBase58(), secretKey: kp.secretKey };
   } else {
     const hd = ethers.HDNodeWallet.fromSeed(seed);
-    const wallet = hd.derivePath(PATHS[network as keyof typeof PATHS]);
+    const wallet = hd.derivePath(PATHS[network]);
     return { type: "evm", publicAddress: wallet.address, privateKey: wallet.privateKey };
   }
 }
@@ -72,14 +75,10 @@ export const sol = {
     const { blockhash } = await conn.getLatestBlockhash();
     tx.recentBlockhash = blockhash;
     tx.feePayer = fromPub;
-
-    // This part is tricky because the original code has an error.
-    // `nacl.sign` returns the signed message, not just the signature.
-    // The web3.js `addSignature` method expects only the signature.
-    // We need to use `nacl.sign.detached` to get just the signature.
+    
     const signature = nacl.sign.detached(tx.serializeMessage(), kp.secretKey);
     tx.addSignature(fromPub, Buffer.from(signature));
-
+    
     const sig = await conn.sendRawTransaction(tx.serialize());
     return sig;
   },
