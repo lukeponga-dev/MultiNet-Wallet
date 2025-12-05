@@ -69,7 +69,7 @@ async function getKey(password: string, salt: Uint8Array): Promise<CryptoKey> {
 }
 
 // Encrypts a secret string
-export async function encryptSecret(secret: string, password: string): Promise<{ ciphertext: string, iv: string }> {
+export async function encryptSecret(secret: string, password: string): Promise<{ ciphertext: string; iv: string; }> {
     const salt = self.crypto.getRandomValues(new Uint8Array(16));
     const key = await getKey(password, salt);
     const iv = self.crypto.getRandomValues(new Uint8Array(12));
@@ -81,10 +81,11 @@ export async function encryptSecret(secret: string, password: string): Promise<{
         enc.encode(secret)
     );
 
-    const ciphertext = Buffer.from(encryptedContent).toString('hex');
     const combined = Buffer.concat([salt, iv, Buffer.from(encryptedContent)]).toString('hex');
-
-    return { ciphertext: combined, iv: Buffer.from(iv).toString('hex') }; // Returning iv separately is not ideal, but matching existing structure
+    
+    // The IV is returned separately but it is also part of the ciphertext payload.
+    // This is not ideal but matches the existing structure.
+    return { ciphertext: combined, iv: Buffer.from(iv).toString('hex') };
 }
 
 
@@ -109,6 +110,15 @@ export async function decryptSecret(ciphertextHex: string, ivHex: string, passwo
 
 
 // EVM actions
+const RPC_URLS: { [key: string]: string } = {
+    ethereum: "https://rpc.ankr.com/eth",
+    polygon: "https://rpc.ankr.com/polygon",
+    base: "https://rpc.ankr.com/base",
+    bnb: "https://rpc.ankr.com/bsc",
+    avalanche: "https://rpc.ankr.com/avalanche",
+    solana: "https://api.mainnet-beta.solana.com",
+};
+
 const API_URLS: { [key: string]: string } = {
     ethereum: "https://api.etherscan.io/api",
     polygon: "https://api.polygonscan.com/api",
@@ -119,7 +129,7 @@ const API_URLS: { [key: string]: string } = {
 
 export const evm = {
   async getBalance(address: string, network: string) {
-    const rpcUrl = `https://rpc.ankr.com/${network === "ethereum" ? "eth" : network}`;
+    const rpcUrl = RPC_URLS[network] || RPC_URLS.ethereum;
     const provider = new ethers.JsonRpcProvider(rpcUrl);
     const wei = await provider.getBalance(address);
     return Number(ethers.formatEther(wei));
@@ -142,7 +152,7 @@ export const evm = {
 
         if (data.status === "0") {
             if (data.result?.includes("Invalid API Key")) {
-              console.error("Invalid Etherscan API Key. Please add a valid key to \`lib/wallet-engine.ts\`.");
+              console.error("Invalid Etherscan API Key. Please add a valid key to `lib/wallet-engine.ts`.");
             } else {
               console.error("API returned an error:", data.message, data.result);
             }
