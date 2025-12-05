@@ -40,19 +40,19 @@ export default function AddWallet() {
         <h1 className="text-lg font-headline">Add wallet</h1>
       </header>
 
-      <div className="flex gap-2">
-        <Button variant={method === "phrase" ? "secondary" : "ghost"} onClick={() => setMethod("phrase")} className="font-headline flex-1">Recovery phrase</Button>
-        <Button variant={method === "key" ? "secondary" : "ghost"} onClick={() => setMethod("key")} className="font-headline flex-1">Private key</Button>
+      <div className="grid grid-cols-2 gap-2 rounded-md bg-muted p-1">
+        <Button variant={method === "phrase" ? "secondary" : "ghost"} onClick={() => setMethod("phrase")} className="font-headline">Recovery phrase</Button>
+        <Button variant={method === "key" ? "secondary" : "ghost"} onClick={() => setMethod("key")} className="font-headline">Private key</Button>
       </div>
 
       {method === "phrase" ? (
         <div className="space-y-2">
-          <p className="text-sm text-muted-foreground">Enter your 12 or 24-word recovery phrase. We never upload or share your words.</p>
+          <p className="text-sm text-muted-foreground text-center">Enter your 12 or 24-word recovery phrase. We never upload or share your words.</p>
           <PhraseInput count={12} value={words} onChange={setWords} />
         </div>
       ) : (
         <div className="space-y-2">
-          <p className="text-sm text-muted-foreground">Paste your private key. Keep it secret, keep it safe.</p>
+          <p className="text-sm text-muted-foreground text-center">Paste your private key. Keep it secret, keep it safe.</p>
           <SecretField value={pk} onChange={setPk} />
         </div>
       )}

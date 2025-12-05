@@ -37,7 +37,7 @@ export default function Home() {
         <NetworkPill current={current} onOpen={() => setNetOpen(true)} />
         <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" asChild>
-                <Link href="/add-wallet"><PlusCircle className="h-5 w-5"/></Link>
+                <Link href="/add-wallet" aria-label="Add Wallet"><PlusCircle className="h-6 w-6"/></Link>
             </Button>
             <Avatar>
             <AvatarFallback>U</AvatarFallback>
@@ -59,7 +59,7 @@ export default function Home() {
             </section>
         </>
       ) : (
-        <div className="text-center py-12">
+        <div className="text-center py-20">
             <h2 className="text-xl font-headline mb-2">No wallets yet</h2>
             <p className="text-muted-foreground mb-4">Add a wallet to get started.</p>
             <Button asChild className="font-headline">
