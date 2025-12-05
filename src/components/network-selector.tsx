@@ -1,59 +1,40 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button";
 
-const networks = [
-  { name: "Ethereum", id: "eth" },
-  { name: "Solana", id: "sol" },
-  { name: "Polygon", id: "matic" },
-  { name: "Arbitrum", id: "arb" },
-]
-
-type NetworkHealth = {
-  [key: string]: 'good' | 'average' | 'poor';
+export function NetworkPill({ current, onOpen }: { current: { name: string }, onOpen: () => void }) {
+  return (
+    <button onClick={onOpen} className="rounded-full border border-input px-3 py-1 text-sm font-headline">
+      {current.name} · Connected ▼
+    </button>
+  );
 }
 
-export function NetworkSelector() {
-  const [healthStatus, setHealthStatus] = React.useState<NetworkHealth>({});
-
-  React.useEffect(() => {
-    const statuses: NetworkHealth = {};
-    const healthLevels: ('good' | 'average' | 'poor')[] = ['good', 'average', 'poor'];
-    networks.forEach(network => {
-      statuses[network.id] = healthLevels[Math.floor(Math.random() * 3)];
-    });
-    setHealthStatus(statuses);
-  }, []);
-
-
+export function NetworkModal({ open, networks, onSelect, onClose }: { open: boolean, networks: any[], onSelect: (n: any) => void, onClose: () => void }) {
+  if (!open) return null;
   return (
-    <Select defaultValue="eth">
-      <SelectTrigger className="w-[180px] font-headline">
-        <SelectValue placeholder="Select network" />
-      </SelectTrigger>
-      <SelectContent>
-        {networks.map((network) => (
-          <SelectItem key={network.id} value={network.id}>
-            <div className="flex items-center gap-2">
-              <span className={cn(
-                "h-2 w-2 rounded-full",
-                healthStatus[network.id] === 'good' && 'bg-green-500',
-                healthStatus[network.id] === 'average' && 'bg-yellow-500',
-                healthStatus[network.id] === 'poor' && 'bg-red-500',
-              )} />
-              <span>{network.name}</span>
-            </div>
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  )
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40">
+      <div className="w-full sm:w-[480px] rounded-t-2xl sm:rounded-2xl bg-background p-4 font-body">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-headline">Select network</h2>
+          <button onClick={onClose} className="text-sm">Close</button>
+        </div>
+        <ul className="mt-2 divide-y divide-border">
+          {networks.map((n) => (
+            <li key={n.chainId ?? n.name} className="flex items-center justify-between py-3">
+              <div>
+                <p className="font-medium font-headline">{n.name} <span className="text-xs text-muted-foreground">{n.token}</span></p>
+                <p className="text-xs text-muted-foreground">Chain ID: {n.chainId ?? "—"} · {n.status}</p>
+              </div>
+              <Button variant="ghost" onClick={() => onSelect(n)}>Switch</Button>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-3 flex gap-2">
+          <Button variant="ghost">Manage RPC endpoints</Button>
+          <Button>Add custom network</Button>
+        </div>
+      </div>
+    </div>
+  );
 }
