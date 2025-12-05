@@ -66,6 +66,15 @@ export default function AddWallet() {
     }
   };
 
+  const switchMethod = (newMethod: string) => {
+    if (newMethod !== method) {
+      setMethod(newMethod);
+      setWords(Array(12).fill(""));
+      setPk("");
+      setError(null);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-md p-6 space-y-6 bg-background text-foreground font-body">
       <header className="flex items-center gap-2">
@@ -76,8 +85,8 @@ export default function AddWallet() {
       </header>
 
       <div className="grid grid-cols-2 gap-2 rounded-md bg-muted p-1">
-        <Button variant={method === "phrase" ? "secondary" : "ghost"} onClick={() => setMethod("phrase")} className="font-headline">Recovery phrase</Button>
-        <Button variant={method === "key" ? "secondary" : "ghost"} onClick={() => setMethod("key")} className="font-headline">Private key</Button>
+        <Button variant={method === "phrase" ? "secondary" : "ghost"} onClick={() => switchMethod("phrase")} className="font-headline">Recovery phrase</Button>
+        <Button variant={method === "key" ? "secondary" : "ghost"} onClick={() => switchMethod("key")} className="font-headline">Private key</Button>
       </div>
 
       {method === "phrase" ? (
