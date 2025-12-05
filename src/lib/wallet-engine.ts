@@ -22,11 +22,11 @@ export function importFromPhrase(phrase: string, network = "ethereum") {
   if (network === "solana") {
     const d = derivePath(PATHS.solana, seed.toString("hex")).key;
     const kp = nacl.sign.keyPair.fromSeed(d);
-    return { type: "solana", publicAddress: new PublicKey(kp.publicKey).toBase58(), secretKey: kp.secretKey };
+    return { type: "solana" as const, publicAddress: new PublicKey(kp.publicKey).toBase58(), secretKey: kp.secretKey };
   } else {
     const hd = ethers.HDNodeWallet.fromSeed(seed);
     const wallet = hd.derivePath(PATHS[network]);
-    return { type: "evm", publicAddress: wallet.address, privateKey: wallet.privateKey };
+    return { type: "evm" as const, publicAddress: wallet.address, privateKey: wallet.privateKey };
   }
 }
 
@@ -34,10 +34,10 @@ export function importFromPrivateKey(secret: string | Uint8Array, network = "eth
   if (network === "solana") {
     const sk = typeof secret === "string" ? Uint8Array.from(Buffer.from(secret, "hex")) : secret;
     const pub = new PublicKey(nacl.sign.keyPair.fromSecretKey(sk).publicKey).toBase58();
-    return { type: "solana", publicAddress: pub, secretKey: sk };
+    return { type: "solana" as const, publicAddress: pub, secretKey: sk };
   } else {
     const wallet = new ethers.Wallet(secret as string);
-    return { type: "evm", publicAddress: wallet.address, privateKey: wallet.privateKey };
+    return { type: "evm" as const, publicAddress: wallet.address, privateKey: wallet.privateKey };
   }
 }
 
@@ -161,7 +161,11 @@ export const evm = {
       if (data.status !== "1") {
           // Etherscan returns status '0' if no transactions, with a message.
           if (data.message === "No transactions found") return [];
-          console.error("API returned an error:", data.message);
+          if (data.message === "NOTOK" && data.result?.includes("Invalid API Key")) {
+            console.error("Invalid Etherscan API Key. Please add a valid key to `lib/wallet-engine.ts`.");
+          } else {
+            console.error("API returned an error:", data.message, data.result);
+          }
           return [];
       }
 
@@ -222,21 +226,30 @@ export const sol = {
 
         const { transaction, meta } = txDetails;
         const { accountKeys } = transaction.message;
-        const sender = accountKeys[0].toBase58();
-        const receiver = accountKeys[1].toBase58(); // In simple transfers, the second account is the receiver
-
-        const isSent = sender === address;
         
-        const preBalance = meta?.preBalances[0] || 0;
-        const postBalance = meta?.postBalances[0] || 0;
+        const ownerKeyIndex = transaction.message.accountKeys.findIndex(
+            (key) => key.toBase58() === address && key.signer
+        );
+        
+        if (ownerKeyIndex === -1) continue;
+
+        const preBalance = meta?.preBalances[ownerKeyIndex] || 0;
+        const postBalance = meta?.postBalances[ownerKeyIndex] || 0;
         const amount = Math.abs(preBalance - postBalance) / LAMPORTS_PER_SOL;
+
+        const isSent = postBalance < preBalance;
+
+        // Find the counterparty (not the owner)
+        const counterpartyKey = transaction.message.accountKeys.find((key, index) => {
+           return index !== ownerKeyIndex && !key.signer;
+        });
 
         
         txs.push({
           type: isSent ? "Sent" : "Received",
           amount: amount.toFixed(6),
           token: "SOL",
-          counterparty: isSent ? receiver : sender,
+          counterparty: counterpartyKey ? counterpartyKey.toBase58() : 'Unknown',
           status: meta?.err ? "Failed" : "Confirmed",
           hash: sigInfo.signature,
         });
