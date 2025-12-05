@@ -111,38 +111,42 @@ export async function decryptSecret(ciphertextHex: string, ivHex: string, passwo
 
 // --- Blockchain Actions ---
 
-const ALCHEMY_KEY = process.env.NEXT_PUBLIC_ALCHEMY_KEY;
-const ETHERSCAN_KEY = process.env.NEXT_PUBLIC_ETHERSCAN_KEY;
-
 function getRpcUrl(network: string): string | null {
-    if (!ALCHEMY_KEY) {
-        console.warn("Alchemy API key is not set. Falling back to public RPCs. Please add NEXT_PUBLIC_ALCHEMY_KEY to your environment variables for better performance and stability.");
-        const publicRpcs: { [key: string]: string } = {
-            ethereum: "https://mainnet.infura.io/v3/9aa3d95b3bc440fa88ea12eaa4456161",
-            polygon: "https://polygon-mainnet.infura.io/v3/9aa3d95b3bc440fa88ea12eaa4456161",
-            base: "https://mainnet.base.org",
-            bnb: "https://bsc-dataseed1.binance.org",
-            avalanche: "https://api.avax.network/ext/bc/C/rpc",
+    const alchemyKey = process.env.NEXT_PUBLIC_ALCHEMY_KEY;
+    if (alchemyKey) {
+        const urls: { [key: string]: string } = {
+            ethereum: `https://eth-mainnet.g.alchemy.com/v2/${alchemyKey}`,
+            polygon: `https://polygon-mainnet.g.alchemy.com/v2/${alchemyKey}`,
+            base: `https://base-mainnet.g.alchemy.com/v2/${alchemyKey}`,
+            avalanche: `https://avax-mainnet.g.alchemy.com/v2/${alchemyKey}`,
         };
-        return publicRpcs[network] || null;
+        return urls[network] || null;
     }
-    const urls: { [key: string]: string } = {
-        ethereum: `https://eth-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}`,
-        polygon: `https://polygon-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}`,
-        base: `https://base-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}`,
-        bnb: "https://bsc-dataseed.binance.org/", // BNB does not have a direct Alchemy endpoint, using public
-        avalanche: `https://avalanche-mainnet.infura.io/v3/${ALCHEMY_KEY}`, // Assuming key works for infura too, or use public
+    
+    // Fallback to public RPCs
+    console.warn("Alchemy API key not set. Using public RPCs.");
+    const publicRpcs: { [key: string]: string } = {
+        ethereum: "https://mainnet.infura.io/v3/9aa3d95b3bc440fa88ea12eaa4456161",
+        polygon: "https://polygon-rpc.com",
+        base: "https://mainnet.base.org",
+        bnb: "https://bsc-dataseed.binance.org/",
+        avalanche: "https://api.avax.network/ext/bc/C/rpc",
     };
-    return urls[network] || null;
+    return publicRpcs[network] || null;
 }
 
 function getApiUrl(network: string): string | null {
+    const etherscanKey = process.env.NEXT_PUBLIC_ETHERSCAN_KEY;
+    if (!etherscanKey) {
+        console.warn("Etherscan API key not set (NEXT_PUBLIC_ETHERSCAN_KEY). Transaction history may be unavailable.");
+        return null;
+    }
     const urls: { [key: string]: string } = {
-        ethereum: "https://api.etherscan.io/api",
-        polygon: "https://api.polygonscan.com/api",
-        base: "https://api.basescan.org/api",
-        bnb: "https://api.bscscan.com/api",
-        avalanche: "https://api.snowtrace.io/api",
+        ethereum: `https://api.etherscan.io/api?apikey=${etherscanKey}`,
+        polygon: `https://api.polygonscan.com/api?apikey=${etherscanKey}`,
+        base: `https://api.basescan.org/api?apikey=${etherscanKey}`,
+        bnb: `https://api.bscscan.com/api?apikey=${etherscanKey}`,
+        avalanche: `https://api.snowtrace.io/api?apikey=${etherscanKey}`,
     };
     return urls[network] || null;
 }
@@ -168,12 +172,7 @@ export const evm = {
     const baseUrl = getApiUrl(network);
     if (!baseUrl) return [];
 
-    if (!ETHERSCAN_KEY) {
-        console.warn("Etherscan API key is not set. Please add NEXT_PUBLIC_ETHERSCAN_KEY to your environment variables. Transaction history may be unavailable.");
-        return [];
-    }
-
-    const url = `${baseUrl}?module=account&action=txlist&address=${address}&startblock=0&endblock=99999999&sort=desc&apikey=${ETHERSCAN_KEY}`;
+    const url = `${baseUrl}&module=account&action=txlist&address=${address}&startblock=0&endblock=99999999&sort=desc`;
     try {
         const res = await fetch(url);
         const data = await res.json();
@@ -229,9 +228,13 @@ export const sol = {
     
     // This signing method is deprecated but works for this simple case.
     // For a real app, use a proper wallet adapter.
-    tx.sign(fromKeypair);
+    const signedTx = new Transaction();
+    signedTx.add(...tx.instructions);
+    signedTx.recentBlockhash = tx.recentBlockhash;
+    signedTx.feePayer = tx.feePayer;
+    signedTx.sign(fromKeypair);
     
-    const sig = await conn.sendRawTransaction(tx.serialize());
+    const sig = await conn.sendRawTransaction(signedTx.serialize());
     return sig;
   },
   async getHistory(address: string) {
