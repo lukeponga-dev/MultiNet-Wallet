@@ -9,21 +9,14 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { evm, sol, decryptSecret } from "@/lib/wallet-engine";
 import type { Wallet } from "@/lib/types";
-
-const RPC_URLS: { [key: string]: string } = {
-    ethereum: "https://rpc.ankr.com/eth",
-    polygon: "https://rpc.ankr.com/polygon",
-    base: "https://rpc.ankr.com/base",
-    bnb: "https://rpc.ankr.com/bsc",
-    avalanche: "https://rpc.ankr.com/avalanche",
-    solana: "https://api.mainnet-beta.solana.com",
-};
+import { useWallet } from "@/context/WalletContext";
 
 export function SendModal({ open, onClose, wallet }: { open: boolean, onClose: () => void, wallet: Wallet }) {
     const [to, setTo] = useState("");
     const [amount, setAmount] = useState("");
     const [loading, setLoading] = useState(false);
     const { toast } = useToast();
+    const { activeNetwork } = useWallet();
 
     const handleSend = async () => {
         if (!to || !amount) {
@@ -39,13 +32,11 @@ export function SendModal({ open, onClose, wallet }: { open: boolean, onClose: (
             let txHash;
 
             if (wallet.type === "evm") {
-                const rpcUrl = RPC_URLS[wallet.network] || RPC_URLS.ethereum;
-                const tx = await evm.send(rpcUrl, decryptedSecret, to, amount);
+                const tx = await evm.send(decryptedSecret, to, amount, activeNetwork.networkKey);
                 txHash = tx.hash;
             } else {
-                const rpcUrl = RPC_URLS.solana;
                 const secretKey = Uint8Array.from(Buffer.from(decryptedSecret, 'hex'));
-                txHash = await sol.send(rpcUrl, secretKey, to, amount);
+                txHash = await sol.send(secretKey, to, amount);
             }
             
             toast({
@@ -101,3 +92,5 @@ export function SendModal({ open, onClose, wallet }: { open: boolean, onClose: (
         </Dialog>
     );
 }
+
+    

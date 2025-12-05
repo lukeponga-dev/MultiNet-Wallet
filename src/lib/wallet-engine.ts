@@ -110,14 +110,14 @@ export async function decryptSecret(ciphertextHex: string, ivHex: string, passwo
 
 
 // EVM actions
-const ANKR_MULTICHAIN_RPC = "https://rpc.ankr.com/multichain/c5ce91497af29f726480e02c8b915bbc91ffe240697e99a14a55bf98d479d347";
+const ANKR_RPC_URL_BASE = "https://rpc.ankr.com";
 
 const RPC_URLS: { [key: string]: string } = {
-    ethereum: ANKR_MULTICHAIN_RPC,
-    polygon: ANKR_MULTICHAIN_RPC,
-    base: ANKR_MULTICHAIN_RPC,
-    bnb: ANKR_MULTICHAIN_RPC,
-    avalanche: ANKR_MULTICHAIN_RPC,
+    ethereum: `${ANKR_RPC_URL_BASE}/eth`,
+    polygon: `${ANKR_RPC_URL_BASE}/polygon`,
+    base: `${ANKR_RPC_URL_BASE}/base`,
+    bnb: `${ANKR_RPC_URL_BASE}/bsc`,
+    avalanche: `${ANKR_RPC_URL_BASE}/avalanche`,
     solana: "https://api.mainnet-beta.solana.com",
 };
 
@@ -136,7 +136,8 @@ export const evm = {
     const wei = await provider.getBalance(address);
     return Number(ethers.formatEther(wei));
   },
-  async send(rpcUrl: string, privateKey: string, to: string, amountEth: string | number) {
+  async send(privateKey: string, to: string, amountEth: string | number, network: string) {
+    const rpcUrl = RPC_URLS[network] || RPC_URLS.ethereum;
     const provider = new ethers.JsonRpcProvider(rpcUrl);
     const wallet = new ethers.Wallet(privateKey, provider);
     const tx = await wallet.sendTransaction({ to, value: ethers.parseEther(String(amountEth)) });
@@ -153,9 +154,9 @@ export const evm = {
         const data = await res.json();
 
         if (data.status === "0") {
-            if (data.result?.includes("Invalid API Key")) {
-              console.error("Invalid Etherscan API Key. Please add a valid key to \`lib/wallet-engine.ts\`.");
-            } else {
+            if (data.message === 'NOTOK' && data.result?.includes("Invalid API Key")) {
+              console.error("Invalid Etherscan API Key. Please add a valid key to `lib/wallet-engine.ts`.");
+            } else if (data.message === 'NOTOK') {
               console.error("API returned an error:", data.message, data.result);
             }
             return [];
@@ -180,12 +181,13 @@ export const evm = {
 // Solana actions
 export const sol = {
   async getBalance(address: string) {
-    const rpcUrl = "https://api.mainnet-beta.solana.com";
+    const rpcUrl = RPC_URLS.solana;
     const conn = new Connection(rpcUrl, "confirmed");
     const lamports = await conn.getBalance(new PublicKey(address));
     return lamports / 1_000_000_000;
   },
-  async send(rpcUrl: string, secretKey: Uint8Array, to: string, amountSol: string | number) {
+  async send(secretKey: Uint8Array, to: string, amountSol: string | number) {
+    const rpcUrl = RPC_URLS.solana;
     const conn = new Connection(rpcUrl, "confirmed");
     const fromKeypair = nacl.sign.keyPair.fromSecretKey(secretKey);
     const fromPubkey = new PublicKey(fromKeypair.publicKey);
@@ -220,7 +222,7 @@ export const sol = {
     return sig;
   },
   async getHistory(address: string) {
-      const rpcUrl = "https://api.mainnet-beta.solana.com";
+      const rpcUrl = RPC_URLS.solana;
       const conn = new Connection(rpcUrl, "confirmed");
       try {
         const sigs = await conn.getSignaturesForAddress(new PublicKey(address), { limit: 20 });
@@ -230,6 +232,7 @@ export const sol = {
             if (!tx || !tx.meta || !tx.blockTime) return null;
 
             const selfIndex = tx.transaction.message.accountKeys.findIndex(k => k.pubkey.toBase58() === address);
+            if (selfIndex === -1) return null;
             const pre = tx.meta.preBalances[selfIndex] || 0;
             const post = tx.meta.postBalances[selfIndex] || 0;
             const amount = (post - pre) / 1e9; // Lamports to SOL
@@ -263,5 +266,4 @@ export const sol = {
   }
 };
 
-    
     
