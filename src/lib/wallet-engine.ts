@@ -135,22 +135,27 @@ export const sol = {
   },
   async send(rpcUrl: string, secretKey: Uint8Array, to: string, amountSol: string | number) {
     const conn = new Connection(rpcUrl, "confirmed");
-    const kp = nacl.sign.keyPair.fromSecretKey(secretKey);
-    const fromPub = new PublicKey(kp.publicKey);
+    const keypair = nacl.sign.keyPair.fromSecretKey(secretKey);
+    const fromPub = new PublicKey(keypair.publicKey);
+    
     const tx = new Transaction().add(SystemProgram.transfer({
       fromPubkey: fromPub,
       toPubkey: new PublicKey(to),
       lamports: Math.floor(Number(amountSol) * 1_000_000_000),
     }));
+    
     const { blockhash } = await conn.getLatestBlockhash();
     tx.recentBlockhash = blockhash;
     tx.feePayer = fromPub;
     
-    const signature = nacl.sign.detached(tx.serializeMessage(), kp.secretKey);
-    tx.addSignature(fromPub, Buffer.from(signature));
+    tx.sign({
+        publicKey: fromPub,
+        secretKey: keypair.secretKey,
+    });
     
     const sig = await conn.sendRawTransaction(tx.serialize());
     return sig;
   },
 };
+
 
