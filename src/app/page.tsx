@@ -31,26 +31,29 @@ export default function Home() {
   const [isReceiveModalOpen, setReceiveModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  const { wallets, activeWallet, setActiveWallet, transactions, setTransactions } = useWallet();
+  const { 
+    wallets, 
+    activeWallet, 
+    setActiveWallet, 
+    transactions, 
+    setTransactions,
+    networks,
+    activeNetwork,
+    setActiveNetwork
+  } = useWallet();
   
-  const networks = [
-    { name: "Ethereum", token: "ETH", chainId: 1, status: "Connected" },
-    { name: "Polygon", token: "MATIC", chainId: 137, status: "Connected" },
-    { name: "Solana", token: "SOL", status: "Healthy" },
-  ];
-  const [current, setCurrent] = useState(networks[0]);
-
   useEffect(() => {
     async function fetchHistory() {
       if (!activeWallet) {
           setLoading(false);
+          setTransactions([]);
           return;
       };
       setLoading(true);
       try {
         let history;
         if (activeWallet.type === 'evm') {
-          history = await evm.getHistory(activeWallet.address, activeWallet.network);
+          history = await evm.getHistory(activeWallet.address, activeNetwork.networkKey);
         } else {
           history = await sol.getHistory(activeWallet.address);
         }
@@ -63,7 +66,7 @@ export default function Home() {
       }
     }
     fetchHistory();
-  }, [activeWallet, setTransactions]);
+  }, [activeWallet, activeNetwork, setTransactions]);
 
   const hasWallets = wallets.length > 0;
   const otherWallets = wallets.filter(w => w.id !== activeWallet?.id);
@@ -71,7 +74,7 @@ export default function Home() {
   return (
     <div className="mx-auto max-w-md p-6 space-y-6 bg-background text-foreground font-body">
       <header className="flex items-center justify-between">
-        <NetworkPill current={current} onOpen={() => setNetOpen(true)} />
+        <NetworkPill current={activeNetwork} onOpen={() => setNetOpen(true)} disabled={activeWallet?.type === 'solana'} />
         <div className="flex items-center gap-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -155,8 +158,8 @@ export default function Home() {
 
       <NetworkModal
         open={netOpen}
-        networks={networks}
-        onSelect={(n) => { setCurrent(n); setNetOpen(false); }}
+        networks={networks.filter(n => n.networkKey !== 'solana')}
+        onSelect={(n) => { setActiveNetwork(n); setNetOpen(false); }}
         onClose={() => setNetOpen(false)}
       />
       {activeWallet && (

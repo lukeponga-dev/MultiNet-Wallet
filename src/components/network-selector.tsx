@@ -3,18 +3,19 @@
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Network } from "@/context/WalletContext";
 
-export function NetworkPill({ current, onOpen }: { current: { name: string }, onOpen: () => void }) {
+export function NetworkPill({ current, onOpen, disabled = false }: { current: Network, onOpen: () => void, disabled?: boolean }) {
   return (
-    <button onClick={onOpen} className="rounded-full border border-input bg-background hover:bg-accent hover:text-accent-foreground px-3 py-1 text-sm font-headline flex items-center gap-2 transition-colors">
+    <button onClick={onOpen} disabled={disabled} className="rounded-full border border-input bg-background hover:bg-accent hover:text-accent-foreground px-3 py-1 text-sm font-headline flex items-center gap-2 transition-colors disabled:opacity-50 disabled:pointer-events-none">
       <span className="h-2 w-2 rounded-full bg-green-500"></span>
       {current.name}
-      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="opacity-50"><path d="m6 9 6 6 6-6"/></svg>
+      {!disabled && <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="opacity-50"><path d="m6 9 6 6 6-6"/></svg>}
     </button>
   );
 }
 
-export function NetworkModal({ open, networks, onSelect, onClose }: { open: boolean, networks: any[], onSelect: (n: any) => void, onClose: () => void }) {
+export function NetworkModal({ open, networks, onSelect, onClose }: { open: boolean, networks: Network[], onSelect: (n: Network) => void, onClose: () => void }) {
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[480px] p-0">

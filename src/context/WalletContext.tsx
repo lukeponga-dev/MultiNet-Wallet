@@ -14,6 +14,15 @@ type Transaction = {
   token: string;
 };
 
+export type Network = {
+    name: string;
+    token: string;
+    chainId?: number;
+    status: "Connected" | "Healthy";
+    networkKey: "ethereum" | "polygon" | "base" | "bnb" | "avalanche" | "solana";
+};
+
+
 type WalletContextType = {
   wallets: Wallet[];
   activeWallet: Wallet | null;
@@ -21,9 +30,21 @@ type WalletContextType = {
   addWallet: (wallet: Wallet) => void;
   setTransactions: (txs: Transaction[]) => void;
   setActiveWallet: (walletId: string | null) => void;
+  networks: Network[];
+  activeNetwork: Network;
+  setActiveNetwork: (network: Network) => void;
 };
 
 const WalletContext = createContext<WalletContextType | undefined>(undefined);
+
+const supportedNetworks: Network[] = [
+    { name: "Ethereum", token: "ETH", chainId: 1, status: "Connected", networkKey: "ethereum" },
+    { name: "Polygon", token: "MATIC", chainId: 137, status: "Connected", networkKey: "polygon" },
+    { name: "Solana", token: "SOL", status: "Healthy", networkKey: "solana" },
+    { name: "Base", token: "ETH", status: "Connected", networkKey: "base"},
+    { name: "BNB Chain", token: "BNB", status: "Connected", networkKey: "bnb"},
+    { name: "Avalanche", token: "AVAX", status: "Connected", networkKey: "avalanche"},
+];
 
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [wallets, setWallets] = useState<Wallet[]>(() => {
@@ -39,29 +60,29 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [activeWalletId, setActiveWalletId] = useState<string | null>(() => {
      if (typeof window !== 'undefined') {
       const savedId = localStorage.getItem('activeWalletId');
-      // If no active wallet is saved, and there are wallets, default to the first one.
-      if (!savedId) {
-        const savedWallets = localStorage.getItem('wallets');
-        const parsedWallets = savedWallets ? JSON.parse(savedWallets) : [];
-        if (parsedWallets.length > 0) {
-          return parsedWallets[0].id;
-        }
-      }
-      return savedId;
+      if (savedId) return savedId;
+      
+      const savedWallets = localStorage.getItem('wallets');
+      const parsedWallets = savedWallets ? JSON.parse(savedWallets) : [];
+      if (parsedWallets.length > 0) return parsedWallets[0].id;
     }
     return null;
   });
+
+  const [activeNetwork, setActiveNetwork] = useState<Network>(supportedNetworks[0]);
 
   const activeWallet = wallets.find(w => w.id === activeWalletId) || (wallets.length > 0 ? wallets[0] : null);
 
   useEffect(() => {
     localStorage.setItem('wallets', JSON.stringify(wallets));
-    // If we are removing the last wallet, clear the active wallet id
     if (wallets.length === 0) {
         localStorage.removeItem('activeWalletId');
         setActiveWalletId(null);
+    } else if (!activeWalletId && wallets.length > 0) {
+        // If there's no active wallet but there are wallets, set the first one as active.
+        setActiveWalletId(wallets[0].id);
     }
-  }, [wallets]);
+  }, [wallets, activeWalletId]);
   
   useEffect(() => {
     if (activeWalletId) {
@@ -70,12 +91,25 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         localStorage.removeItem('activeWalletId');
     }
   }, [activeWalletId]);
+  
+  // When active wallet changes, switch active network if needed
+  useEffect(() => {
+    if (activeWallet) {
+        const walletNetwork = supportedNetworks.find(n => n.networkKey === activeWallet.network);
+        if (activeWallet.type === 'solana' && activeNetwork.networkKey !== 'solana') {
+            const solanaNetwork = supportedNetworks.find(n => n.networkKey === 'solana');
+            if(solanaNetwork) setActiveNetwork(solanaNetwork);
+        } else if (activeWallet.type === 'evm' && walletNetwork && activeNetwork.networkKey !== walletNetwork.networkKey) {
+            setActiveNetwork(walletNetwork);
+        }
+    }
+  }, [activeWallet, activeNetwork.networkKey]);
+
 
   const addWallet = (wallet: Wallet) => {
     setWallets(prev => {
         const newWallets = [...prev, wallet];
-        // If this is the first wallet, make it active
-        if (newWallets.length === 1) {
+        if (newWallets.length === 1 || !activeWalletId) {
             setActiveWalletId(wallet.id);
         }
         return newWallets;
@@ -84,11 +118,28 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const handleSetActiveWallet = (walletId: string | null) => {
     setActiveWalletId(walletId);
-    setTransactions([]); // Clear transactions when switching wallet
+    setTransactions([]); 
+  }
+
+  const handleSetActiveNetwork = (network: Network) => {
+    if (activeWallet?.type === 'evm') {
+      setActiveNetwork(network);
+      setTransactions([]); // Clear history on network change
+    }
   }
 
   return (
-    <WalletContext.Provider value={{ wallets, activeWallet, transactions, addWallet, setTransactions, setActiveWallet: handleSetActiveWallet }}>
+    <WalletContext.Provider value={{ 
+        wallets, 
+        activeWallet, 
+        transactions, 
+        addWallet, 
+        setTransactions, 
+        setActiveWallet: handleSetActiveWallet,
+        networks: supportedNetworks,
+        activeNetwork,
+        setActiveNetwork: handleSetActiveNetwork
+    }}>
       {children}
     </WalletContext.Provider>
   );

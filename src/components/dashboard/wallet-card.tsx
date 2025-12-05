@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { Wallet } from "@/lib/types";
 import { evm, sol } from "@/lib/wallet-engine";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useWallet } from "@/context/WalletContext";
 
 type WalletCardProps = {
   wallet: Wallet;
@@ -19,6 +20,7 @@ type WalletCardProps = {
 export function WalletCard({ wallet, onSend, onReceive }: WalletCardProps) {
   const [balance, setBalance] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const { activeNetwork } = useWallet();
 
   const { toast } = useToast();
   const short = `${wallet.address?.slice(0, 6)}…${wallet.address?.slice(-4)}`;
@@ -30,7 +32,7 @@ export function WalletCard({ wallet, onSend, onReceive }: WalletCardProps) {
       try {
         let newBalance;
         if (wallet.type === 'evm') {
-          newBalance = await evm.getBalance(wallet.address, wallet.network);
+          newBalance = await evm.getBalance(wallet.address, activeNetwork.networkKey);
         } else {
           newBalance = await sol.getBalance(wallet.address);
         }
@@ -46,22 +48,15 @@ export function WalletCard({ wallet, onSend, onReceive }: WalletCardProps) {
     // Re-fetch balance every 30 seconds
     const interval = setInterval(fetchBalance, 30000);
     return () => clearInterval(interval);
-  }, [wallet]);
+  }, [wallet, activeNetwork]);
 
 
   const handleCopy = () => {
     navigator.clipboard.writeText(wallet.address);
     toast({ title: "Address copied!" });
   };
-
-  const tokenSymbol = wallet.type === 'evm' ? {
-    ethereum: 'ETH',
-    polygon: 'MATIC',
-    base: 'ETH',
-    bnb: 'BNB',
-    avalanche: 'AVAX'
-  }[wallet.network] : 'SOL';
-
+  
+  const tokenSymbol = activeNetwork.token;
 
   return (
     <Card>
