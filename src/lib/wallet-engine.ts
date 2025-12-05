@@ -8,15 +8,15 @@ import nacl from "tweetnacl";
 import { PublicKey, Connection, Transaction, SystemProgram, } from "@solana/web3.js";
 
 export const PATHS: { [key: string]: string } = {
-  sepolia: "m/44'/60'/0'/0/0",
-  amoy: "m/44'/60'/0'/0/0",
-  bnb_testnet: "m/44'/60'/0'/0/0",
-  fuji: "m/44'/60'/0'/0/0",
-  base_sepolia: "m/44'/60'/0'/0/0",
+  ethereum: "m/44'/60'/0'/0/0",
+  polygon: "m/44'/60'/0'/0/0",
+  bnb: "m/44'/60'/0'/0/0",
+  avalanche: "m/44'/60'/0'/0/0",
+  base: "m/44'/60'/0'/0/0",
   solana: "m/44'/501'/0'/0'", // Solana BIP44
 };
 
-export function importFromPhrase(phrase: string, network = "sepolia") {
+export function importFromPhrase(phrase: string, network = "ethereum") {
   if (!bip39.validateMnemonic(phrase)) throw new Error("Invalid recovery phrase");
   const seed = bip39.mnemonicToSeedSync(phrase);
   if (network === "solana") {
@@ -25,12 +25,12 @@ export function importFromPhrase(phrase: string, network = "sepolia") {
     return { type: "solana" as const, publicAddress: new PublicKey(kp.publicKey).toBase58(), secretKey: kp.secretKey };
   } else {
     const hd = ethers.HDNodeWallet.fromSeed(seed);
-    const wallet = hd.derivePath(PATHS[network] || PATHS.sepolia);
+    const wallet = hd.derivePath(PATHS[network] || PATHS.ethereum);
     return { type: "evm" as const, publicAddress: wallet.address, privateKey: wallet.privateKey };
   }
 }
 
-export function importFromPrivateKey(secret: string | Uint8Array, network = "sepolia") {
+export function importFromPrivateKey(secret: string | Uint8Array, network = "ethereum") {
   if (network === "solana") {
     const sk = typeof secret === "string" ? Uint8Array.from(Buffer.from(secret, "hex")) : secret;
     const pub = new PublicKey(nacl.sign.keyPair.fromSecretKey(sk).publicKey).toBase58();
@@ -110,42 +110,40 @@ export async function decryptSecret(ciphertextHex: string, ivHex: string, passwo
 
 
 // EVM actions
-const ANKR_RPC_URL_BASE = "https://rpc.ankr.com";
-const ANKR_API_KEY = "c5ce91497af29f726480e02c8b915bbc91ffe240697e99a14a55bf98d479d347";
 
 const RPC_URLS: { [key: string]: string } = {
-    sepolia: `${ANKR_RPC_URL_BASE}/eth_sepolia/${ANKR_API_KEY}`,
-    amoy: `${ANKR_RPC_URL_BASE}/polygon_amoy/${ANKR_API_KEY}`,
-    base_sepolia: `${ANKR_RPC_URL_BASE}/base_sepolia/${ANKR_API_KEY}`,
-    bnb_testnet: `https://data-seed-prebsc-1-s1.binance.org:8545/`,
-    fuji: `${ANKR_RPC_URL_BASE}/avalanche_fuji/${ANKR_API_KEY}`,
-    solana: "https://api.devnet.solana.com",
+    ethereum: "https://eth-mainnet.g.alchemy.com/v2/Ui55wYH76PtdwVf4Not10",
+    polygon: "https://polygon-mainnet.g.alchemy.com/v2/your-api-key",
+    base: "https://base-mainnet.g.alchemy.com/v2/your-api-key",
+    bnb: "https://bsc-dataseed.binance.org/",
+    avalanche: "https://api.avax.network/ext/bc/C/rpc",
+    solana: "https://api.mainnet-beta.solana.com",
 };
 
 const API_URLS: { [key: string]: string } = {
-    sepolia: "https://api-sepolia.etherscan.io/api",
-    amoy: "https://api-amoy.polygonscan.com/api",
-    base_sepolia: "https://api-sepolia.basescan.org/api",
-    bnb_testnet: "https://api-testnet.bscscan.com/api",
-    fuji: "https://api-testnet.snowtrace.io/api",
+    ethereum: "https://api.etherscan.io/api",
+    polygon: "https://api.polygonscan.com/api",
+    base: "https://api.basescan.org/api",
+    bnb: "https://api.bscscan.com/api",
+    avalanche: "https://api.snowtrace.io/api",
 };
 
 export const evm = {
   async getBalance(address: string, network: string) {
-    const rpcUrl = RPC_URLS[network] || RPC_URLS.sepolia;
+    const rpcUrl = RPC_URLS[network] || RPC_URLS.ethereum;
     const provider = new ethers.JsonRpcProvider(rpcUrl);
     const wei = await provider.getBalance(address);
     return Number(ethers.formatEther(wei));
   },
   async send(privateKey: string, to: string, amountEth: string | number, network: string) {
-    const rpcUrl = RPC_URLS[network] || RPC_URLS.sepolia;
+    const rpcUrl = RPC_URLS[network] || RPC_URLS.ethereum;
     const provider = new ethers.JsonRpcProvider(rpcUrl);
     const wallet = new ethers.Wallet(privateKey, provider);
     const tx = await wallet.sendTransaction({ to, value: ethers.parseEther(String(amountEth)) });
     return tx;
   },
   async getHistory(address: string, network: string) {
-    const apiKey = "YOUR_API_KEY"; // IMPORTANT: Replace with your actual key
+    const apiKey = "YOUR_ETHERSCAN_API_KEY"; // IMPORTANT: Replace with your actual key
     const baseUrl = API_URLS[network];
     if (!baseUrl) return [];
 
@@ -170,7 +168,7 @@ export const evm = {
             amount: Number(ethers.formatEther(tx.value)),
             status: tx.txreceipt_status === "1" ? "Confirmed" : "Failed",
             date: new Date(tx.timeStamp * 1000).toLocaleString(),
-            token: {sepolia: "ETH", amoy: "MATIC", base_sepolia: "ETH", bnb_testnet: "BNB", fuji: "AVAX"}[network] || "???"
+            token: {ethereum: "ETH", polygon: "MATIC", base: "ETH", bnb: "BNB", avalanche: "AVAX"}[network] || "???"
         }));
     } catch(e) {
         console.error("Failed to fetch EVM history:", e);

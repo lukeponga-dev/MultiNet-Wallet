@@ -11,23 +11,67 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useWallet } from "@/context/WalletContext";
+import { importFromPhrase, importFromPrivateKey, encryptSecret } from "@/lib/wallet-engine";
+import { Wallet } from "@/lib/types";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AddWallet() {
   const [method, setMethod] = useState("phrase"); // "phrase" | "key"
   const [words, setWords] = useState(Array(12).fill(""));
   const [pk, setPk] = useState("");
   const [name, setName] = useState("");
-  const [primaryNet, setPrimaryNet] = useState("sepolia");
+  const [primaryNet, setPrimaryNet] = useState<any>("ethereum");
+
+  const { toast } = useToast();
+  const { addWallet } = useWallet();
+  const router = useRouter();
 
   const validPhrase = words.every(w => w.length > 0);
-  const validKey = pk.length > 0; // Simple check for now
+  const validKey = pk.length > 60; // Basic private key length check
   const canContinue = method === "phrase" ? validPhrase : validKey;
 
-  const handleContinue = () => {
-    // Logic to import wallet using wallet-engine
-    console.log("Importing wallet...", { method, words: words.join(' '), pk, name, primaryNet });
-    // On success, redirect to home
-    // router.push("/");
+  const handleContinue = async () => {
+    try {
+        let imported;
+        if (method === 'phrase') {
+            imported = importFromPhrase(words.join(' '), primaryNet);
+        } else {
+            imported = importFromPrivateKey(pk, primaryNet);
+        }
+        
+        const secretToEncrypt = imported.type === 'evm' ? imported.privateKey : Buffer.from(imported.secretKey).toString('hex');
+        
+        const password = "user-chosen-pass"; // IMPORTANT: Replace with secure password input
+        
+        const { ciphertext, iv } = await encryptSecret(secretToEncrypt, password);
+        
+        const newWallet: Wallet = {
+            id: self.crypto.randomUUID(),
+            name: name || `${primaryNet.charAt(0).toUpperCase() + primaryNet.slice(1)} Wallet`,
+            address: imported.publicAddress,
+            network: primaryNet,
+            type: imported.type,
+            encryptedSecret: { ciphertext, iv }
+        };
+        
+        addWallet(newWallet);
+
+        toast({
+            title: "Wallet Imported!",
+            description: "Your wallet has been securely added.",
+        });
+        
+        router.push("/");
+
+    } catch (e: any) {
+        console.error("Failed to import wallet:", e);
+        toast({
+            variant: "destructive",
+            title: "Import Failed",
+            description: e.message || "An unexpected error occurred.",
+        });
+    }
   };
   
   const switchMethod = (newMethod: string) => {
@@ -77,12 +121,12 @@ export default function AddWallet() {
                 <SelectValue placeholder="Select network" />
             </SelectTrigger>
             <SelectContent>
-                <SelectItem value="sepolia">Sepolia</SelectItem>
-                <SelectItem value="amoy">Amoy</SelectItem>
-                <SelectItem value="base_sepolia">Base Sepolia</SelectItem>
-                <SelectItem value="bnb_testnet">BNB Testnet</SelectItem>
-                <SelectItem value="fuji">Fuji (Avalanche)</SelectItem>
-                <SelectItem value="solana">Solana Devnet</SelectItem>
+                <SelectItem value="ethereum">Ethereum</SelectItem>
+                <SelectItem value="polygon">Polygon</SelectItem>
+                <SelectItem value="base">Base</SelectItem>
+                <SelectItem value="bnb">BNB Smart Chain</SelectItem>
+                <SelectItem value="avalanche">Avalanche</SelectItem>
+                <SelectItem value="solana">Solana</SelectItem>
             </SelectContent>
           </Select>
         </div>

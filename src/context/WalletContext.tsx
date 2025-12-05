@@ -19,7 +19,7 @@ export type Network = {
     token: string;
     chainId?: number;
     status: "Connected" | "Healthy";
-    networkKey: "sepolia" | "amoy" | "base_sepolia" | "bnb_testnet" | "fuji" | "solana";
+    networkKey: "ethereum" | "polygon" | "base" | "bnb" | "avalanche" | "solana";
 };
 
 
@@ -39,12 +39,12 @@ type WalletContextType = {
 const WalletContext = createContext<WalletContextType | undefined>(undefined);
 
 const supportedNetworks: Network[] = [
-    { name: "Sepolia", token: "ETH", chainId: 11155111, status: "Connected", networkKey: "sepolia" },
-    { name: "Amoy", token: "MATIC", chainId: 80002, status: "Connected", networkKey: "amoy" },
-    { name: "Solana Devnet", token: "SOL", status: "Healthy", networkKey: "solana" },
-    { name: "Base Sepolia", token: "ETH", chainId: 84532, status: "Connected", networkKey: "base_sepolia"},
-    { name: "BNB Testnet", token: "BNB", chainId: 97, status: "Connected", networkKey: "bnb_testnet"},
-    { name: "Fuji", token: "AVAX", chainId: 43113, status: "Connected", networkKey: "fuji"},
+    { name: "Ethereum", token: "ETH", chainId: 1, status: "Connected", networkKey: "ethereum" },
+    { name: "Polygon", token: "MATIC", chainId: 137, status: "Connected", networkKey: "polygon" },
+    { name: "Solana", token: "SOL", status: "Healthy", networkKey: "solana" },
+    { name: "Base", token: "ETH", chainId: 8453, status: "Connected", networkKey: "base"},
+    { name: "BNB Smart Chain", token: "BNB", chainId: 56, status: "Connected", networkKey: "bnb"},
+    { name: "Avalanche", token: "AVAX", chainId: 43114, status: "Connected", networkKey: "avalanche"},
 ];
 
 export function WalletProvider({ children }: { children: ReactNode }) {
@@ -61,7 +61,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setWallets(parsedWallets);
 
     const savedId = localStorage.getItem('activeWalletId');
-    if (savedId) {
+    if (savedId && parsedWallets.some(w => w.id === savedId)) {
       setActiveWalletId(savedId);
     } else if (parsedWallets.length > 0) {
       setActiveWalletId(parsedWallets[0].id);
@@ -78,7 +78,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           setActiveWalletId(null);
       } else if (!activeWalletId && wallets.length > 0) {
           // If there's no active wallet but there are wallets, set the first one as active.
-          setActiveWalletId(wallets[0].id);
+          const newActiveId = wallets[0].id;
+          setActiveWalletId(newActiveId);
+          localStorage.setItem('activeWalletId', newActiveId);
+      } else if (activeWalletId && !wallets.some(w => w.id === activeWalletId)) {
+          // If the active wallet was removed, set a new one
+          const newActiveId = wallets.length > 0 ? wallets[0].id : null;
+          setActiveWalletId(newActiveId);
+          if (newActiveId) {
+            localStorage.setItem('activeWalletId', newActiveId);
+          } else {
+            localStorage.removeItem('activeWalletId');
+          }
       }
     }
   }, [wallets, activeWalletId, isClient]);
