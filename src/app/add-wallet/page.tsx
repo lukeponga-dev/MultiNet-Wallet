@@ -49,12 +49,12 @@ export default function AddWallet() {
         <div className="space-y-2">
           <p className="text-sm text-muted-foreground">Enter your 12 or 24-word recovery phrase. We never upload or share your words.</p>
           <PhraseInput count={12} value={words} onChange={setWords} />
-        </>
+        </div>
       ) : (
         <div className="space-y-2">
           <p className="text-sm text-muted-foreground">Paste your private key. Keep it secret, keep it safe.</p>
           <SecretField value={pk} onChange={setPk} />
-        </>
+        </div>
       )}
 
       <div className="space-y-4">
