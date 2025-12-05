@@ -119,7 +119,7 @@ function getRpcUrl(network: string): string | null {
             polygon: `https://polygon-mainnet.g.alchemy.com/v2/${alchemyKey}`,
             base: `https://base-mainnet.g.alchemy.com/v2/${alchemyKey}`,
             avalanche: `https://avax-mainnet.g.alchemy.com/v2/${alchemyKey}`,
-            bnb: `https://bsc-mainnet.g.alchemy.com/v2/${alchemyKey}`, // Note: Not a standard Alchemy endpoint
+            // bnb is not supported by default on alchemy, would require custom app
         };
         if (alchemyUrls[network]) return alchemyUrls[network];
     }
@@ -154,11 +154,12 @@ function getApiUrl(network: string): string | null {
         polygon: 'https://api.polygonscan.com/api',
         base: 'https://api.basescan.org/api',
         bnb: 'https://api.bscscan.com/api',
-        avalanche: 'https://api.snowtrace.io/api',
+        avalanche: 'https://api.avax.network/api',
     };
 
     const baseUrl = apiUrls[network];
-    return baseUrl ? `${baseUrl}?module=account&action=txlist${keyParam}` : null;
+    // Correctly constructs the URL for V2 of the API
+    return baseUrl ? `${baseUrl}?module=account&action=txlist&sort=desc${keyParam}` : null;
 }
 
 
@@ -182,7 +183,7 @@ export const evm = {
     const baseUrl = getApiUrl(network);
     if (!baseUrl) return [];
 
-    const url = `${baseUrl}&address=${address}&startblock=0&endblock=99999999&sort=desc`;
+    const url = `${baseUrl}&address=${address}&startblock=0&endblock=99999999`;
     try {
         const res = await fetch(url);
         if (!res.ok) {
@@ -295,3 +296,5 @@ export const sol = {
       }
   }
 };
+
+    
