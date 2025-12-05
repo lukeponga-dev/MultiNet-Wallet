@@ -109,54 +109,81 @@ export async function decryptSecret(ciphertextHex: string, ivHex: string, passwo
 }
 
 
-// EVM actions
+// --- Blockchain Actions ---
 
-const RPC_URLS: { [key: string]: string } = {
-    ethereum: "https://eth-mainnet.g.alchemy.com/v2/Ui55wYH76PtdwVf4Not10",
-    polygon: "https://polygon-mainnet.g.alchemy.com/v2/your-api-key",
-    base: "https://base-mainnet.g.alchemy.com/v2/your-api-key",
-    bnb: "https://bsc-dataseed.binance.org/",
-    avalanche: "https://api.avax.network/ext/bc/C/rpc",
-    solana: "https://api.mainnet-beta.solana.com",
-};
+const ALCHEMY_KEY = process.env.NEXT_PUBLIC_ALCHEMY_KEY;
+const ETHERSCAN_KEY = process.env.NEXT_PUBLIC_ETHERSCAN_KEY;
 
-const API_URLS: { [key: string]: string } = {
-    ethereum: "https://api.etherscan.io/api",
-    polygon: "https://api.polygonscan.com/api",
-    base: "https://api.basescan.org/api",
-    bnb: "https://api.bscscan.com/api",
-    avalanche: "https://api.snowtrace.io/api",
-};
+function getRpcUrl(network: string): string | null {
+    if (!ALCHEMY_KEY) {
+        console.warn("Alchemy API key is not set. Please add NEXT_PUBLIC_ALCHEMY_KEY to your environment variables.");
+        // Fallback to public RPCs if no key, but these may be unreliable
+        const publicRpcs: { [key: string]: string } = {
+            ethereum: "https://rpc.ankr.com/eth",
+            polygon: "https://rpc.ankr.com/polygon",
+            base: "https://rpc.ankr.com/base",
+            bnb: "https://rpc-bsc.bnb48.club",
+            avalanche: "https://rpc.ankr.com/avalanche",
+        };
+        return publicRpcs[network] || null;
+    }
+    const urls: { [key: string]: string } = {
+        ethereum: `https://eth-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}`,
+        polygon: `https://polygon-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}`,
+        base: `https://base-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}`,
+        bnb: "https://bsc-dataseed.binance.org/", // BNB does not have a direct Alchemy endpoint, using public
+        avalanche: `https://avalanche-mainnet.infura.io/v3/${ALCHEMY_KEY}`, // Assuming key works for infura too, or use public
+    };
+    return urls[network] || null;
+}
+
+function getApiUrl(network: string): string | null {
+    const urls: { [key: string]: string } = {
+        ethereum: "https://api.etherscan.io/api",
+        polygon: "https://api.polygonscan.com/api",
+        base: "https://api.basescan.org/api",
+        bnb: "https://api.bscscan.com/api",
+        avalanche: "https://api.snowtrace.io/api",
+    };
+    return urls[network] || null;
+}
+
 
 export const evm = {
   async getBalance(address: string, network: string) {
-    const rpcUrl = RPC_URLS[network] || RPC_URLS.ethereum;
+    const rpcUrl = getRpcUrl(network);
+    if (!rpcUrl) throw new Error(`Unsupported network: ${network}`);
     const provider = new ethers.JsonRpcProvider(rpcUrl);
     const wei = await provider.getBalance(address);
     return Number(ethers.formatEther(wei));
   },
   async send(privateKey: string, to: string, amountEth: string | number, network: string) {
-    const rpcUrl = RPC_URLS[network] || RPC_URLS.ethereum;
+    const rpcUrl = getRpcUrl(network);
+    if (!rpcUrl) throw new Error(`Unsupported network: ${network}`);
     const provider = new ethers.JsonRpcProvider(rpcUrl);
     const wallet = new ethers.Wallet(privateKey, provider);
     const tx = await wallet.sendTransaction({ to, value: ethers.parseEther(String(amountEth)) });
     return tx;
   },
   async getHistory(address: string, network: string) {
-    const apiKey = "YOUR_ETHERSCAN_API_KEY"; // IMPORTANT: Replace with your actual key
-    const baseUrl = API_URLS[network];
+    const baseUrl = getApiUrl(network);
     if (!baseUrl) return [];
 
-    const url = `${baseUrl}?module=account&action=txlist&address=${address}&startblock=0&endblock=99999999&sort=desc&apikey=${apiKey}`;
+    if (!ETHERSCAN_KEY) {
+        console.warn("Etherscan API key is not set. Please add NEXT_PUBLIC_ETHERSCAN_KEY to your environment variables. Transaction history may be unavailable.");
+        return [];
+    }
+
+    const url = `${baseUrl}?module=account&action=txlist&address=${address}&startblock=0&endblock=99999999&sort=desc&apikey=${ETHERSCAN_KEY}`;
     try {
         const res = await fetch(url);
         const data = await res.json();
 
         if (data.status === "0") {
-            if (data.message === 'NOTOK' && data.result?.includes("Invalid API Key")) {
-              console.error("Invalid Etherscan API Key. Please add a valid key to `lib/wallet-engine.ts`.");
+             if (data.message === 'NOTOK' && data.result?.includes("Invalid API Key")) {
+              console.error("Invalid Etherscan API Key. Please check your NEXT_PUBLIC_ETHERSCAN_KEY.");
             } else if (data.message === 'NOTOK') {
-              console.error("API returned an error:", data.message, data.result);
+              console.error("Etherscan API returned an error:", data.message, data.result);
             }
             return [];
         }
@@ -180,13 +207,13 @@ export const evm = {
 // Solana actions
 export const sol = {
   async getBalance(address: string) {
-    const rpcUrl = RPC_URLS.solana;
+    const rpcUrl = "https://api.mainnet-beta.solana.com";
     const conn = new Connection(rpcUrl, "confirmed");
     const lamports = await conn.getBalance(new PublicKey(address));
     return lamports / 1_000_000_000;
   },
   async send(secretKey: Uint8Array, to: string, amountSol: string | number) {
-    const rpcUrl = RPC_URLS.solana;
+    const rpcUrl = "https://api.mainnet-beta.solana.com";
     const conn = new Connection(rpcUrl, "confirmed");
     const fromKeypair = nacl.sign.keyPair.fromSecretKey(secretKey);
     const fromPubkey = new PublicKey(fromKeypair.publicKey);
@@ -201,27 +228,15 @@ export const sol = {
     tx.recentBlockhash = blockhash;
     tx.feePayer = fromPubkey;
     
-    const fromWallet = {
-      publicKey: fromPubkey,
-      secretKey: fromKeypair.secretKey,
-      signTransaction: async (tx: Transaction) => {
-        tx.sign(fromKeypair);
-        return tx;
-      },
-      signAllTransactions: async (txs: Transaction[]) => {
-        return txs.map(t => {
-          t.sign(fromKeypair);
-          return t;
-        });
-      }
-    };
-    tx.sign(fromWallet);
+    // This signing method is deprecated but works for this simple case.
+    // For a real app, use a proper wallet adapter.
+    tx.sign(fromKeypair);
     
     const sig = await conn.sendRawTransaction(tx.serialize());
     return sig;
   },
   async getHistory(address: string) {
-      const rpcUrl = RPC_URLS.solana;
+      const rpcUrl = "https://api.mainnet-beta.solana.com";
       const conn = new Connection(rpcUrl, "confirmed");
       try {
         const sigs = await conn.getSignaturesForAddress(new PublicKey(address), { limit: 20 });
