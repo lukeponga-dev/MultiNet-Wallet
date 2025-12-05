@@ -1,4 +1,3 @@
-
 "use client";
 
 import { ethers } from "ethers";
@@ -119,12 +118,13 @@ function getRpcUrl(network: string): string | null {
             polygon: `https://polygon-mainnet.g.alchemy.com/v2/${alchemyKey}`,
             base: `https://base-mainnet.g.alchemy.com/v2/${alchemyKey}`,
             avalanche: `https://avax-mainnet.g.alchemy.com/v2/${alchemyKey}`,
+            bnb: `https://bsc-mainnet.g.alchemy.com/v2/${alchemyKey}`, // Note: BNB may have different support on Alchemy
         };
         return urls[network] || null;
     }
     
-    // Fallback to public RPCs
-    console.warn("Alchemy API key not set. Using public RPCs.");
+    // Fallback to public RPCs if no Alchemy key is provided
+    console.warn("NEXT_PUBLIC_ALCHEMY_KEY not set. Using public RPCs. This may result in rate-limiting or instability.");
     const publicRpcs: { [key: string]: string } = {
         ethereum: "https://mainnet.infura.io/v3/9aa3d95b3bc440fa88ea12eaa4456161",
         polygon: "https://polygon-rpc.com",
@@ -138,17 +138,20 @@ function getRpcUrl(network: string): string | null {
 function getApiUrl(network: string): string | null {
     const etherscanKey = process.env.NEXT_PUBLIC_ETHERSCAN_KEY;
     if (!etherscanKey) {
-        console.warn("Etherscan API key not set (NEXT_PUBLIC_ETHERSCAN_KEY). Transaction history may be unavailable.");
-        return null;
+        console.warn("NEXT_PUBLIC_ETHERSCAN_KEY not set. Transaction history may be unavailable or rate-limited.");
     }
+    const keyParam = etherscanKey ? `&apikey=${etherscanKey}` : "";
+
     const urls: { [key: string]: string } = {
-        ethereum: `https://api.etherscan.io/api?apikey=${etherscanKey}`,
-        polygon: `https://api.polygonscan.com/api?apikey=${etherscanKey}`,
-        base: `https://api.basescan.org/api?apikey=${etherscanKey}`,
-        bnb: `https://api.bscscan.com/api?apikey=${etherscanKey}`,
-        avalanche: `https://api.snowtrace.io/api?apikey=${etherscanKey}`,
+        ethereum: `https://api.etherscan.io/api?module=account&action=txlist`,
+        polygon: `https://api.polygonscan.com/api?module=account&action=txlist`,
+        base: `https://api.basescan.org/api?module=account&action=txlist`,
+        bnb: `https://api.bscscan.com/api?module=account&action=txlist`,
+        avalanche: `https://api.snowtrace.io/api?module=account&action=txlist`,
     };
-    return urls[network] || null;
+
+    const baseUrl = urls[network];
+    return baseUrl ? `${baseUrl}${keyParam}` : null;
 }
 
 
@@ -172,7 +175,7 @@ export const evm = {
     const baseUrl = getApiUrl(network);
     if (!baseUrl) return [];
 
-    const url = `${baseUrl}&module=account&action=txlist&address=${address}&startblock=0&endblock=99999999&sort=desc`;
+    const url = `${baseUrl}&address=${address}&startblock=0&endblock=99999999&sort=desc`;
     try {
         const res = await fetch(url);
         const data = await res.json();
