@@ -5,7 +5,7 @@ import { ethers } from "ethers";
 import * as bip39 from "bip39";
 import { derivePath } from "ed25519-hd-key"; // for Solana BIP44
 import nacl from "tweetnacl";
-import { PublicKey, Connection, Transaction, SystemProgram } from "@solana/web3.js";
+import { PublicKey, Connection, Transaction, SystemProgram, LAMPORTS_PER_SOL } from "@solana/web3.js";
 
 export const PATHS: { [key: string]: string } = {
   ethereum: "m/44'/60'/0'/0/0",
@@ -118,6 +118,17 @@ const EVM_EXPLORER_API_URLS: { [key: string]: string } = {
   avalanche: "https://api.snowtrace.io/api",
 };
 
+// Map network to a native token symbol
+const NATIVE_TOKENS: { [key: string]: string } = {
+    ethereum: "ETH",
+    polygon: "MATIC",
+    base: "ETH",
+    bnb: "BNB",
+    avalanche: "AVAX",
+    solana: "SOL"
+};
+
+
 // EVM actions
 export const evm = {
   async getBalance(rpcUrl: string, address: string) {
@@ -133,23 +144,31 @@ export const evm = {
   },
   async getHistory(network: string, address: string) {
     // IMPORTANT: Replace "YOUR_API_KEY" with your actual explorer API key.
-    // You can get one from Etherscan, Polygonscan, etc.
     const apiKey = "YOUR_API_KEY"; 
     const baseUrl = EVM_EXPLORER_API_URLS[network];
+    const nativeToken = NATIVE_TOKENS[network] || "ETH";
     if (!baseUrl) return [];
     
     const url = `${baseUrl}?module=account&action=txlist&address=${address}&startblock=0&endblock=99999999&sort=desc&apikey=${apiKey}`;
     
     try {
       const res = await fetch(url);
-      if (!res.ok) return [];
+      if (!res.ok) {
+          console.error("Failed to fetch EVM history, response not OK");
+          return [];
+      };
       const data = await res.json();
-      if (data.status !== "1") return [];
+      if (data.status !== "1") {
+          // Etherscan returns status '0' if no transactions, with a message.
+          if (data.message === "No transactions found") return [];
+          console.error("API returned an error:", data.message);
+          return [];
+      }
 
       return data.result.slice(0, 10).map((tx: any) => ({
         type: tx.from.toLowerCase() === address.toLowerCase() ? "Sent" : "Received",
         amount: ethers.formatEther(tx.value),
-        token: "ETH", // Simplified for now
+        token: nativeToken,
         counterparty: tx.from.toLowerCase() === address.toLowerCase() ? tx.to : tx.from,
         status: tx.txreceipt_status === "1" ? "Confirmed" : "Failed",
         hash: tx.hash,
@@ -166,54 +185,58 @@ export const sol = {
   async getBalance(rpcUrl: string, address: string) {
     const conn = new Connection(rpcUrl, "confirmed");
     const lamports = await conn.getBalance(new PublicKey(address));
-    return lamports / 1_000_000_000;
+    return lamports / LAMPORTS_PER_SOL;
   },
   async send(rpcUrl: string, secretKey: Uint8Array, to: string, amountSol: string | number) {
     const conn = new Connection(rpcUrl, "confirmed");
-    const keypair = nacl.sign.keyPair.fromSecretKey(secretKey);
-    const fromPub = new PublicKey(keypair.publicKey);
+    const fromKeypair = nacl.sign.keyPair.fromSecretKey(secretKey);
+    const fromPubkey = new PublicKey(fromKeypair.publicKey);
     
     const tx = new Transaction().add(SystemProgram.transfer({
-      fromPubkey: fromPub,
+      fromPubkey,
       toPubkey: new PublicKey(to),
-      lamports: Math.floor(Number(amountSol) * 1_000_000_000),
+      lamports: Math.floor(Number(amountSol) * LAMPORTS_PER_SOL),
     }));
     
     const { blockhash } = await conn.getLatestBlockhash();
     tx.recentBlockhash = blockhash;
-    tx.feePayer = fromPub;
+    tx.feePayer = fromPubkey;
     
-    tx.sign({
-        publicKey: fromPub,
-        secretKey: keypair.secretKey,
-    });
+    tx.sign(fromKeypair);
     
     const sig = await conn.sendRawTransaction(tx.serialize());
     return sig;
   },
   async getHistory(rpcUrl: string, address: string) {
     const conn = new Connection(rpcUrl, "confirmed");
+    const addressPubkey = new PublicKey(address);
     try {
-      const signatures = await conn.getSignaturesForAddress(new PublicKey(address), { limit: 10 });
+      const signatures = await conn.getSignaturesForAddress(addressPubkey, { limit: 10 });
+      if (!signatures || signatures.length === 0) return [];
+      
       const txs = [];
       for (const sigInfo of signatures) {
+        if (!sigInfo) continue;
         const txDetails = await conn.getTransaction(sigInfo.signature, { maxSupportedTransactionVersion: 0 });
         if (!txDetails) continue;
 
         const { transaction, meta } = txDetails;
-        const msg = transaction.message;
-        const isSent = msg.accountKeys[0].toBase58() === address;
+        const { accountKeys } = transaction.message;
+        const sender = accountKeys[0].toBase58();
+        const receiver = accountKeys[1].toBase58(); // In simple transfers, the second account is the receiver
+
+        const isSent = sender === address;
         
-        // This is a simplified amount calculation, real logic can be complex
-        const pre = meta?.preBalances || [];
-        const post = meta?.postBalances || [];
-        const amountChange = pre.length > 1 && post.length > 1 ? Math.abs(post[0] - pre[0]) / 1e9 : 0;
+        const preBalance = meta?.preBalances[0] || 0;
+        const postBalance = meta?.postBalances[0] || 0;
+        const amount = Math.abs(preBalance - postBalance) / LAMPORTS_PER_SOL;
+
         
         txs.push({
           type: isSent ? "Sent" : "Received",
-          amount: amountChange.toFixed(6),
+          amount: amount.toFixed(6),
           token: "SOL",
-          counterparty: isSent ? msg.accountKeys[1].toBase58() : msg.accountKeys[0].toBase58(),
+          counterparty: isSent ? receiver : sender,
           status: meta?.err ? "Failed" : "Confirmed",
           hash: sigInfo.signature,
         });

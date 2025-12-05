@@ -83,16 +83,22 @@ export default function Home() {
         setLoadingTxs(true);
         setTransactions([]);
 
-        let history: Transaction[] = [];
-        if (activeWallet.type === 'evm') {
-            history = await evm.getHistory(activeWallet.network, activeWallet.address);
-        } else {
-            const rpcUrl = RPC_URLS.solana;
-            history = await sol.getHistory(rpcUrl, activeWallet.address);
+        try {
+            let history: Transaction[] = [];
+            if (activeWallet.type === 'evm') {
+                history = await evm.getHistory(activeWallet.network, activeWallet.address);
+            } else {
+                const rpcUrl = RPC_URLS.solana;
+                history = await sol.getHistory(rpcUrl, activeWallet.address);
+            }
+            
+            setTransactions(history);
+        } catch (error) {
+            console.error("Failed to fetch transaction history:", error);
+            // Optionally, show a toast to the user
+        } finally {
+            setLoadingTxs(false);
         }
-        
-        setTransactions(history);
-        setLoadingTxs(false);
     };
 
     fetchHistory();
