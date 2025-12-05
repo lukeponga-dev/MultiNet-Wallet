@@ -111,20 +111,21 @@ export async function decryptSecret(ciphertextHex: string, ivHex: string, passwo
 
 // EVM actions
 const ANKR_RPC_URL_BASE = "https://rpc.ankr.com";
+const ANKR_API_KEY = "c5ce91497af29f726480e02c8b915bbc91ffe240697e99a14a55bf98d479d347";
 
 const RPC_URLS: { [key: string]: string } = {
-    ethereum: `${ANKR_RPC_URL_BASE}/eth`,
-    polygon: `${ANKR_RPC_URL_BASE}/polygon`,
-    base: `${ANKR_RPC_URL_BASE}/base`,
-    bnb: `${ANKR_RPC_URL_BASE}/bsc`,
-    avalanche: `${ANKR_RPC_URL_BASE}/avalanche`,
+    ethereum: `${ANKR_RPC_URL_BASE}/eth/${ANKR_API_KEY}`,
+    polygon: `${ANKR_RPC_URL_BASE}/polygon/${ANKR_API_KEY}`,
+    base: `${ANKR_RPC_URL_BASE}/base/${ANKR_API_KEY}`,
+    bnb: `${ANKR_RPC_URL_BASE}/bsc/${ANKR_API_KEY}`,
+    avalanche: `${ANKR_RPC_URL_BASE}/avalanche/${ANKR_API_KEY}`,
     solana: "https://api.mainnet-beta.solana.com",
 };
 
 const API_URLS: { [key: string]: string } = {
     ethereum: "https://api.etherscan.io/api",
     polygon: "https://api.polygonscan.com/api",
-    base: "https://api.basescan.org/api",
+    base: "https://api-goerli.basescan.org/api",
     bnb: "https://api.bscscan.com/api",
     avalanche: "https://api.snowtrace.io/api",
 };
@@ -265,5 +266,3 @@ export const sol = {
       }
   }
 };
-
-    
