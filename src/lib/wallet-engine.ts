@@ -116,14 +116,13 @@ const ETHERSCAN_KEY = process.env.NEXT_PUBLIC_ETHERSCAN_KEY;
 
 function getRpcUrl(network: string): string | null {
     if (!ALCHEMY_KEY) {
-        console.warn("Alchemy API key is not set. Please add NEXT_PUBLIC_ALCHEMY_KEY to your environment variables.");
-        // Fallback to public RPCs if no key, but these may be unreliable
+        console.warn("Alchemy API key is not set. Falling back to public RPCs. Please add NEXT_PUBLIC_ALCHEMY_KEY to your environment variables for better performance and stability.");
         const publicRpcs: { [key: string]: string } = {
-            ethereum: "https://rpc.ankr.com/eth",
-            polygon: "https://rpc.ankr.com/polygon",
-            base: "https://rpc.ankr.com/base",
-            bnb: "https://rpc-bsc.bnb48.club",
-            avalanche: "https://rpc.ankr.com/avalanche",
+            ethereum: "https://mainnet.infura.io/v3/9aa3d95b3bc440fa88ea12eaa4456161",
+            polygon: "https://polygon-mainnet.infura.io/v3/9aa3d95b3bc440fa88ea12eaa4456161",
+            base: "https://mainnet.base.org",
+            bnb: "https://bsc-dataseed1.binance.org",
+            avalanche: "https://api.avax.network/ext/bc/C/rpc",
         };
         return publicRpcs[network] || null;
     }
