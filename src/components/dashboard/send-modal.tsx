@@ -8,9 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { evm, sol, decryptSecret } from "@/lib/wallet-engine";
-import type { Wallet } from "@/app/page";
+import type { Wallet } from "@/lib/types";
 
-// This is a placeholder. In a real app, you would have a more robust system.
 const RPC_URLS: { [key: string]: string } = {
     ethereum: "https://rpc.ankr.com/eth",
     polygon: "https://rpc.ankr.com/polygon",
@@ -34,8 +33,7 @@ export function SendModal({ open, onClose, wallet }: { open: boolean, onClose: (
 
         setLoading(true);
         try {
-            // This is a simplified example. A real app needs to securely retrieve the decrypted private/secret key.
-            const password = "user-chosen-pass";
+            const password = "user-chosen-pass"; // IMPORTANT: In a real app, get this from a secure user input.
             const decryptedSecret = await decryptSecret(wallet.encryptedSecret.ciphertext, wallet.encryptedSecret.iv, password);
             
             let txHash;
@@ -103,4 +101,3 @@ export function SendModal({ open, onClose, wallet }: { open: boolean, onClose: (
         </Dialog>
     );
 }
-

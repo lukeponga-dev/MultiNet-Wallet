@@ -5,7 +5,7 @@ import { ethers } from "ethers";
 import * as bip39 from "bip39";
 import { derivePath } from "ed25519-hd-key"; // for Solana BIP44
 import nacl from "tweetnacl";
-import { PublicKey, Connection, Transaction, SystemProgram } from "@solana/web3.js";
+import { PublicKey, Connection, Transaction, SystemProgram, } from "@solana/web3.js";
 
 export const PATHS: { [key: string]: string } = {
   ethereum: "m/44'/60'/0'/0/0",
@@ -41,9 +41,85 @@ export function importFromPrivateKey(secret: string | Uint8Array, network = "eth
   }
 }
 
+
+// --- WebCrypto Encryption/Decryption ---
+
+// Generates a key from a password using PBKDF2
+async function getKey(password: string, salt: Uint8Array): Promise<CryptoKey> {
+    const enc = new TextEncoder();
+    const keyMaterial = await self.crypto.subtle.importKey(
+        "raw",
+        enc.encode(password),
+        { name: "PBKDF2" },
+        false,
+        ["deriveKey"]
+    );
+    return self.crypto.subtle.deriveKey(
+        {
+            name: "PBKDF2",
+            salt: salt,
+            iterations: 100000,
+            hash: "SHA-256",
+        },
+        keyMaterial,
+        { name: "AES-GCM", length: 256 },
+        true,
+        ["encrypt", "decrypt"]
+    );
+}
+
+// Encrypts a secret string
+export async function encryptSecret(secret: string, password: string): Promise<{ ciphertext: string, iv: string }> {
+    const salt = self.crypto.getRandomValues(new Uint8Array(16));
+    const key = await getKey(password, salt);
+    const iv = self.crypto.getRandomValues(new Uint8Array(12));
+    const enc = new TextEncoder();
+
+    const encryptedContent = await self.crypto.subtle.encrypt(
+        { name: "AES-GCM", iv: iv },
+        key,
+        enc.encode(secret)
+    );
+
+    const ciphertext = Buffer.from(encryptedContent).toString('hex');
+    const combined = Buffer.concat([salt, iv, Buffer.from(encryptedContent)]).toString('hex');
+
+    return { ciphertext: combined, iv: Buffer.from(iv).toString('hex') }; // Returning iv separately is not ideal, but matching existing structure
+}
+
+
+// Decrypts a secret string
+export async function decryptSecret(ciphertextHex: string, ivHex: string, password: string): Promise<string> {
+    const buf = Buffer.from(ciphertextHex, 'hex');
+    const salt = buf.slice(0, 16);
+    const iv = buf.slice(16, 28);
+    const encryptedContent = buf.slice(28);
+    
+    const key = await getKey(password, salt);
+
+    const decryptedContent = await self.crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: iv },
+        key,
+        encryptedContent
+    );
+
+    const dec = new TextDecoder();
+    return dec.decode(decryptedContent);
+}
+
+
 // EVM actions
+const API_URLS: { [key: string]: string } = {
+    ethereum: "https://api.etherscan.io/api",
+    polygon: "https://api.polygonscan.com/api",
+    base: "https://api.basescan.org/api",
+    bnb: "https://api.bscscan.com/api",
+    avalanche: "https://api.snowtrace.io/api",
+};
+
 export const evm = {
-  async getBalance(rpcUrl: string, address: string) {
+  async getBalance(address: string, network: string) {
+    const rpcUrl = `https://rpc.ankr.com/${network === "ethereum" ? "eth" : network}`;
     const provider = new ethers.JsonRpcProvider(rpcUrl);
     const wei = await provider.getBalance(address);
     return Number(ethers.formatEther(wei));
@@ -54,11 +130,45 @@ export const evm = {
     const tx = await wallet.sendTransaction({ to, value: ethers.parseEther(String(amountEth)) });
     return tx;
   },
+  async getHistory(address: string, network: string) {
+    const apiKey = "YOUR_API_KEY"; // IMPORTANT: Replace with your actual key
+    const baseUrl = API_URLS[network];
+    if (!baseUrl) return [];
+
+    const url = `${baseUrl}?module=account&action=txlist&address=${address}&startblock=0&endblock=99999999&sort=desc&apikey=${apiKey}`;
+    try {
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.status === "0") {
+            if (data.result?.includes("Invalid API Key")) {
+              console.error("Invalid Etherscan API Key. Please add a valid key to \`lib/wallet-engine.ts\`.");
+            } else {
+              console.error("API returned an error:", data.message, data.result);
+            }
+            return [];
+        }
+
+        return data.result.map((tx: any) => ({
+            hash: tx.hash,
+            from: tx.from,
+            to: tx.to,
+            amount: Number(ethers.formatEther(tx.value)),
+            status: tx.txreceipt_status === "1" ? "Confirmed" : "Failed",
+            date: new Date(tx.timeStamp * 1000).toLocaleString(),
+            token: {ethereum: "ETH", polygon: "MATIC", base: "ETH", bnb: "BNB", avalanche: "AVAX"}[network] || "???"
+        }));
+    } catch(e) {
+        console.error("Failed to fetch EVM history:", e);
+        return [];
+    }
+  }
 };
 
 // Solana actions
 export const sol = {
-  async getBalance(rpcUrl: string, address: string) {
+  async getBalance(address: string) {
+    const rpcUrl = "https://api.mainnet-beta.solana.com";
     const conn = new Connection(rpcUrl, "confirmed");
     const lamports = await conn.getBalance(new PublicKey(address));
     return lamports / 1_000_000_000;
@@ -78,9 +188,67 @@ export const sol = {
     tx.recentBlockhash = blockhash;
     tx.feePayer = fromPubkey;
     
-    tx.sign(fromKeypair);
+    const fromWallet = {
+      publicKey: fromPubkey,
+      secretKey: fromKeypair.secretKey,
+      signTransaction: async (tx: Transaction) => {
+        tx.sign(fromKeypair);
+        return tx;
+      },
+      signAllTransactions: async (txs: Transaction[]) => {
+        return txs.map(t => {
+          t.sign(fromKeypair);
+          return t;
+        });
+      }
+    };
+    tx.sign(fromWallet);
     
     const sig = await conn.sendRawTransaction(tx.serialize());
     return sig;
   },
+  async getHistory(address: string) {
+      const rpcUrl = "https://api.mainnet-beta.solana.com";
+      const conn = new Connection(rpcUrl, "confirmed");
+      try {
+        const sigs = await conn.getSignaturesForAddress(new PublicKey(address), { limit: 20 });
+        
+        const txs = await Promise.all(sigs.map(async (sigInfo) => {
+            const tx = await conn.getParsedTransaction(sigInfo.signature, { maxSupportedTransactionVersion: 0 });
+            if (!tx || !tx.meta || !tx.blockTime) return null;
+
+            const selfIndex = tx.transaction.message.accountKeys.findIndex(k => k.pubkey.toBase58() === address);
+            const pre = tx.meta.preBalances[selfIndex] || 0;
+            const post = tx.meta.postBalances[selfIndex] || 0;
+            const amount = (post - pre) / 1e9; // Lamports to SOL
+            
+            // Find counterparty
+            let counterparty = "Unknown";
+            const instruction = tx.transaction.message.instructions.find(
+              (inst: any) => inst.parsed?.type === "transfer" && (inst.parsed.info.source === address || inst.parsed.info.destination === address)
+            );
+            if (instruction && 'parsed' in instruction) {
+              const { info } = instruction.parsed as any;
+              counterparty = info.source === address ? info.destination : info.source;
+            }
+
+
+            return {
+                hash: sigInfo.signature,
+                from: amount < 0 ? address : counterparty,
+                to: amount < 0 ? counterparty : address,
+                amount: Math.abs(amount),
+                status: tx.meta.err ? "Failed" : "Confirmed",
+                date: new Date(tx.blockTime * 1000).toLocaleString(),
+                token: "SOL"
+            };
+        }));
+        return txs.filter(Boolean); // remove nulls
+      } catch (e) {
+          console.error("Failed to fetch SOL history:", e);
+          return [];
+      }
+  }
 };
+
+    

@@ -14,6 +14,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { importFromPhrase, encryptSecret } from "@/lib/wallet-engine";
+import { useWallet } from "@/context/WalletContext";
+import { Wallet } from "@/lib/types";
 
 export default function CreateWallet() {
   const [mnemonic, setMnemonic] = useState("");
@@ -27,6 +29,7 @@ export default function CreateWallet() {
 
   const { toast } = useToast();
   const router = useRouter();
+  const { addWallet } = useWallet();
 
   // Generate phrase on mount
   useEffect(() => {
@@ -58,32 +61,26 @@ export default function CreateWallet() {
 
   const handleCreateWallet = async () => {
     try {
-        const wallet = importFromPhrase(mnemonic, network);
-        const secretToEncrypt = wallet.type === 'evm' ? wallet.privateKey : Buffer.from(wallet.secretKey).toString('hex');
+        const imported = importFromPhrase(mnemonic, network);
+        const secretToEncrypt = imported.type === 'evm' ? imported.privateKey : Buffer.from(imported.secretKey).toString('hex');
         
-        // IMPORTANT: In a real app, get this from a secure user input.
-        const password = "user-chosen-pass"; 
+        const password = "user-chosen-pass"; // IMPORTANT: In a real app, get this from a secure user input.
         
         const { ciphertext, iv } = await encryptSecret(secretToEncrypt, password);
-
-        // For simplicity, we store in localStorage. A real app should use a more secure store.
-        const wallets = JSON.parse(localStorage.getItem("wallets") || "[]");
-        const newWallet = {
+        
+        const newWallet: Wallet = {
             id: self.crypto.randomUUID(),
             name: name || `${network.charAt(0).toUpperCase() + network.slice(1)} Wallet`,
-            address: wallet.publicAddress,
-            network: network,
-            type: wallet.type,
+            address: imported.publicAddress,
+            network: network as any, // Cast for now
+            type: imported.type,
             encryptedSecret: {
                 ciphertext,
                 iv,
-                // In a real app you'd also store a hint for the password or key derivation params
             }
         };
         
-        wallets.push(newWallet);
-        localStorage.setItem("wallets", JSON.stringify(wallets));
-        localStorage.setItem("activeWalletId", newWallet.id);
+        addWallet(newWallet);
 
         toast({
             title: "Wallet created!",

@@ -4,6 +4,7 @@ import { Inter, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import { cn } from '@/lib/utils';
+import { WalletProvider } from '@/context/WalletContext';
 
 const fontBody = Inter({
   subsets: ['latin'],
@@ -16,7 +17,7 @@ const fontHeadline = Space_Grotesk({
 });
 
 
-export const metadata: Metadata = {
+export const metadata = {
   title: 'Sleep Wallet',
   description: 'A modern, secure crypto wallet.',
 };
@@ -29,8 +30,10 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className={cn("font-body", fontBody.variable, fontHeadline.variable)}>
-        {children}
-        <Toaster />
+        <WalletProvider>
+          {children}
+          <Toaster />
+        </WalletProvider>
       </body>
     </html>
   );

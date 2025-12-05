@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { WalletCard } from "@/components/dashboard/wallet-card";
 import { NetworkPill, NetworkModal } from "@/components/network-selector";
@@ -15,9 +15,19 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { useWallet } from "@/context/WalletContext";
+import { evm, sol } from "@/lib/wallet-engine";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SendModal } from "@/components/dashboard/send-modal";
+import { ReceiveModal } from "@/components/dashboard/receive-modal";
 
 export default function Home() {
   const [netOpen, setNetOpen] = useState(false);
+  const [isSendModalOpen, setSendModalOpen] = useState(false);
+  const [isReceiveModalOpen, setReceiveModalOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  const { wallets, activeWallet, transactions, setTransactions } = useWallet();
   
   const networks = [
     { name: "Ethereum", token: "ETH", chainId: 1, status: "Connected" },
@@ -26,15 +36,28 @@ export default function Home() {
   ];
   const [current, setCurrent] = useState(networks[0]);
 
-  const wallets = [
-    { name: "Main Wallet", address: "0xAbcdef1234567890abcdef12", balance: 12450.32 },
-    { name: "Test Wallet", address: "0xDef9876543210abcdef9876", balance: 320.04 },
-  ];
-  const txs = [
-    { type: "Sent", amount: "0.05", token: "ETH", counterparty: "0x123…", status: "Confirmed" },
-    { type: "Received", amount: "10", token: "MATIC", counterparty: "0x456…", status: "Pending" },
-  ];
-  
+  useEffect(() => {
+    async function fetchHistory() {
+      if (!activeWallet) return;
+      setLoading(true);
+      try {
+        let history;
+        if (activeWallet.type === 'evm') {
+          history = await evm.getHistory(activeWallet.address, activeWallet.network);
+        } else {
+          history = await sol.getHistory(activeWallet.address);
+        }
+        setTransactions(history || []);
+      } catch (error) {
+        console.error("Failed to fetch transaction history:", error);
+        setTransactions([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchHistory();
+  }, [activeWallet, setTransactions]);
+
   const hasWallets = wallets.length > 0;
 
   return (
@@ -63,16 +86,29 @@ export default function Home() {
         </div>
       </header>
 
-      {hasWallets ? (
+      {hasWallets && activeWallet ? (
         <>
             <section className="space-y-4">
-                {wallets.map((w) => <WalletCard key={w.address} {...w} />)}
+                <WalletCard 
+                  wallet={activeWallet} 
+                  onSend={() => setSendModalOpen(true)}
+                  onReceive={() => setReceiveModalOpen(true)}
+                />
             </section>
 
             <section>
                 <h2 className="mb-2 text-lg font-headline">Recent activity</h2>
                 <div className="flex flex-col">
-                    {txs.map((t, i) => <TxItem key={i} tx={t} />)}
+                  {loading ? (
+                    <div className="space-y-3">
+                      <Skeleton className="h-12 w-full" />
+                      <Skeleton className="h-12 w-full" />
+                    </div>
+                  ) : transactions.length > 0 ? (
+                    transactions.map((t) => <TxItem key={t.hash} tx={t} selfAddress={activeWallet.address} />)
+                  ) : (
+                    <p className="text-sm text-muted-foreground text-center py-4">No transactions yet.</p>
+                  )}
                 </div>
             </section>
         </>
@@ -98,6 +134,20 @@ export default function Home() {
         onSelect={(n) => { setCurrent(n); setNetOpen(false); }}
         onClose={() => setNetOpen(false)}
       />
+      {activeWallet && (
+        <>
+          <SendModal 
+            open={isSendModalOpen}
+            onClose={() => setSendModalOpen(false)}
+            wallet={activeWallet}
+          />
+          <ReceiveModal
+            open={isReceiveModalOpen}
+            onClose={() => setReceiveModalOpen(false)}
+            address={activeWallet.address}
+          />
+        </>
+      )}
     </div>
   );
 }
