@@ -23,7 +23,7 @@ export default function CreateWallet() {
   const [revealed, setRevealed] = useState(false);
   const [confirmWords, setConfirmWords] = useState({ w4: "", w9: "" });
   const [name, setName] = useState("");
-  const [network, setNetwork] = useState("ethereum");
+  const [network, setNetwork] = useState("sepolia");
   const [biometric, setBiometric] = useState(false);
   const [step, setStep] = useState(1); // 1: Show phrase, 2: Confirm phrase
 
@@ -190,12 +190,12 @@ export default function CreateWallet() {
                         <SelectValue placeholder="Select network" />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="ethereum">Ethereum</SelectItem>
-                        <SelectItem value="polygon">Polygon</SelectItem>
-                        <SelectItem value="base">Base</SelectItem>
-                        <SelectItem value="bnb">BNB Chain</SelectItem>
-                        <SelectItem value="avalanche">Avalanche</SelectItem>
-                        <SelectItem value="solana">Solana</SelectItem>
+                        <SelectItem value="sepolia">Sepolia</SelectItem>
+                        <SelectItem value="amoy">Amoy</SelectItem>
+                        <SelectItem value="base_sepolia">Base Sepolia</SelectItem>
+                        <SelectItem value="bnb_testnet">BNB Testnet</SelectItem>
+                        <SelectItem value="fuji">Fuji (Avalanche)</SelectItem>
+                        <SelectItem value="solana">Solana Devnet</SelectItem>
                     </SelectContent>
                 </Select>
                 </div>

@@ -3,7 +3,7 @@ export type EVMWallet = {
   id: string;
   name: string;
   address: string;
-  network: "ethereum" | "polygon" | "base" | "bnb" | "avalanche";
+  network: "sepolia" | "amoy" | "base_sepolia" | "bnb_testnet" | "fuji";
   type: "evm";
   encryptedSecret: {
     ciphertext: string;

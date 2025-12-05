@@ -17,7 +17,7 @@ export default function AddWallet() {
   const [words, setWords] = useState(Array(12).fill(""));
   const [pk, setPk] = useState("");
   const [name, setName] = useState("");
-  const [primaryNet, setPrimaryNet] = useState("ethereum");
+  const [primaryNet, setPrimaryNet] = useState("sepolia");
 
   const validPhrase = words.every(w => w.length > 0);
   const validKey = pk.length > 0; // Simple check for now
@@ -77,12 +77,12 @@ export default function AddWallet() {
                 <SelectValue placeholder="Select network" />
             </SelectTrigger>
             <SelectContent>
-                <SelectItem value="ethereum">Ethereum</SelectItem>
-                <SelectItem value="polygon">Polygon</SelectItem>
-                <SelectItem value="base">Base</SelectItem>
-                <SelectItem value="bnb">BNB Chain</SelectItem>
-                <SelectItem value="avalanche">Avalanche</SelectItem>
-                <SelectItem value="solana">Solana</SelectItem>
+                <SelectItem value="sepolia">Sepolia</SelectItem>
+                <SelectItem value="amoy">Amoy</SelectItem>
+                <SelectItem value="base_sepolia">Base Sepolia</SelectItem>
+                <SelectItem value="bnb_testnet">BNB Testnet</SelectItem>
+                <SelectItem value="fuji">Fuji (Avalanche)</SelectItem>
+                <SelectItem value="solana">Solana Devnet</SelectItem>
             </SelectContent>
           </Select>
         </div>
