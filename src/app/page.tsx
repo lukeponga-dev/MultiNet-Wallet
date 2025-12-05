@@ -9,6 +9,13 @@ import { TxItem } from "@/components/dashboard/transaction-history-item";
 import Link from "next/link";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { PlusCircle } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+
 
 export default function Home() {
   const [netOpen, setNetOpen] = useState(false);
@@ -36,11 +43,23 @@ export default function Home() {
       <header className="flex items-center justify-between">
         <NetworkPill current={current} onOpen={() => setNetOpen(true)} />
         <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" asChild>
-                <Link href="/add-wallet" aria-label="Add Wallet"><PlusCircle className="h-6 w-6"/></Link>
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="Add Wallet">
+                  <PlusCircle className="h-6 w-6"/>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem asChild>
+                  <Link href="/create-wallet">Create new wallet</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/add-wallet">Import wallet</Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Avatar>
-            <AvatarFallback>U</AvatarFallback>
+              <AvatarFallback>U</AvatarFallback>
             </Avatar>
         </div>
       </header>
@@ -61,10 +80,15 @@ export default function Home() {
       ) : (
         <div className="text-center py-20">
             <h2 className="text-xl font-headline mb-2">No wallets yet</h2>
-            <p className="text-muted-foreground mb-4">Add a wallet to get started.</p>
-            <Button asChild className="font-headline">
-                <Link href="/add-wallet">Add wallet</Link>
-            </Button>
+            <p className="text-muted-foreground mb-4">Add or create a wallet to get started.</p>
+            <div className="flex justify-center gap-4">
+              <Button asChild className="font-headline">
+                  <Link href="/create-wallet">Create wallet</Link>
+              </Button>
+              <Button asChild variant="secondary" className="font-headline">
+                <Link href="/add-wallet">Import wallet</Link>
+              </Button>
+            </div>
         </div>
       )}
 

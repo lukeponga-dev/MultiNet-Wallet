@@ -47,7 +47,7 @@ export default function AddWallet() {
       });
 
       toast({
-        title: "Wallet added!",
+        title: "Wallet imported!",
         description: "Your new wallet has been successfully imported.",
       });
 
@@ -81,7 +81,7 @@ export default function AddWallet() {
         <Button variant="ghost" size="icon" asChild>
             <Link href="/" aria-label="Back"><ArrowLeft /></Link>
         </Button>
-        <h1 className="text-lg font-headline">Add wallet</h1>
+        <h1 className="text-lg font-headline">Import wallet</h1>
       </header>
 
       <div className="grid grid-cols-2 gap-2 rounded-md bg-muted p-1">
