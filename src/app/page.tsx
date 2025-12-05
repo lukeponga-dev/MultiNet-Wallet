@@ -17,6 +17,9 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { SendModal } from "@/components/dashboard/send-modal";
 import { ReceiveModal } from "@/components/dashboard/receive-modal";
+import { evm, sol } from "@/lib/wallet-engine";
+import { Skeleton } from "@/components/ui/skeleton";
+
 
 export type Wallet = {
   id: string;
@@ -31,11 +34,31 @@ export type Wallet = {
   }
 };
 
+export type Transaction = {
+    type: "Sent" | "Received";
+    amount: string;
+    token: string;
+    counterparty: string;
+    status: "Confirmed" | "Pending" | "Failed";
+    hash: string;
+}
+
+// This is a placeholder. In a real app, you would have a more robust system.
+const RPC_URLS: { [key: string]: string } = {
+    ethereum: "https://rpc.ankr.com/eth",
+    polygon: "https://rpc.ankr.com/polygon",
+    base: "https://rpc.ankr.com/base",
+    bnb: "https://rpc.ankr.com/bsc",
+    avalanche: "https://rpc.ankr.com/avalanche",
+    solana: "https://api.mainnet-beta.solana.com",
+};
 
 export default function Home() {
   const [netOpen, setNetOpen] = useState(false);
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [activeWallet, setActiveWallet] = useState<Wallet | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [loadingTxs, setLoadingTxs] = useState(false);
 
   const [sendOpen, setSendOpen] = useState(false);
   const [receiveOpen, setReceiveOpen] = useState(false);
@@ -53,6 +76,28 @@ export default function Home() {
     }
   }, []);
 
+  useEffect(() => {
+    const fetchHistory = async () => {
+        if (!activeWallet) return;
+
+        setLoadingTxs(true);
+        setTransactions([]);
+
+        let history: Transaction[] = [];
+        if (activeWallet.type === 'evm') {
+            history = await evm.getHistory(activeWallet.network, activeWallet.address);
+        } else {
+            const rpcUrl = RPC_URLS.solana;
+            history = await sol.getHistory(rpcUrl, activeWallet.address);
+        }
+        
+        setTransactions(history);
+        setLoadingTxs(false);
+    };
+
+    fetchHistory();
+  }, [activeWallet]);
+
 
   const networks = [
     { name: "Ethereum", token: "ETH", chainId: 1, status: "Connected" },
@@ -60,14 +105,7 @@ export default function Home() {
     { name: "Solana", token: "SOL", status: "Healthy" },
   ];
   const [current, setCurrent] = useState(networks[0]);
-
   
-  const txs = [
-    { type: "Sent", amount: "0.05", token: "ETH", counterparty: "0x123…", status: "Confirmed" },
-    { type: "Received", amount: "10", token: "MATIC", counterparty: "0x456…", status: "Pending" },
-    { type: "Sent", amount: "1.2", token: "SOL", counterparty: "Dra…", status: "Failed" },
-  ];
-
   const hasWallets = wallets.length > 0;
 
   const handleOpenSend = (wallet: Wallet) => {
@@ -123,7 +161,17 @@ export default function Home() {
             <section>
                 <h2 className="mb-2 text-lg font-headline">Recent activity</h2>
                 <div className="flex flex-col">
-                    {txs.map((t, i) => <TxItem key={i} tx={t} />)}
+                    {loadingTxs ? (
+                        <div className="space-y-3">
+                            <Skeleton className="h-12 w-full" />
+                            <Skeleton className="h-12 w-full" />
+                            <Skeleton className="h-12 w-full" />
+                        </div>
+                    ) : transactions.length > 0 ? (
+                        transactions.map((t) => <TxItem key={t.hash} tx={t} />)
+                    ) : (
+                       <p className="text-sm text-muted-foreground text-center py-4">No transactions found.</p>
+                    )}
                 </div>
             </section>
         </>

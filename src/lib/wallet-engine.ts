@@ -110,6 +110,13 @@ export async function decryptSecret(ciphertext: string, iv: string, password: st
     return new TextDecoder().decode(decrypted);
 }
 
+const EVM_EXPLORER_API_URLS: { [key: string]: string } = {
+  ethereum: "https://api.etherscan.io/api",
+  polygon: "https://api.polygonscan.com/api",
+  base: "https://api.basescan.org/api",
+  bnb: "https://api.bscscan.com/api",
+  avalanche: "https://api.snowtrace.io/api",
+};
 
 // EVM actions
 export const evm = {
@@ -123,6 +130,34 @@ export const evm = {
     const wallet = new ethers.Wallet(privateKey, provider);
     const tx = await wallet.sendTransaction({ to, value: ethers.parseEther(String(amountEth)) });
     return tx;
+  },
+  async getHistory(network: string, address: string) {
+    // IMPORTANT: Replace "YOUR_API_KEY" with your actual explorer API key.
+    // You can get one from Etherscan, Polygonscan, etc.
+    const apiKey = "YOUR_API_KEY"; 
+    const baseUrl = EVM_EXPLORER_API_URLS[network];
+    if (!baseUrl) return [];
+    
+    const url = `${baseUrl}?module=account&action=txlist&address=${address}&startblock=0&endblock=99999999&sort=desc&apikey=${apiKey}`;
+    
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return [];
+      const data = await res.json();
+      if (data.status !== "1") return [];
+
+      return data.result.slice(0, 10).map((tx: any) => ({
+        type: tx.from.toLowerCase() === address.toLowerCase() ? "Sent" : "Received",
+        amount: ethers.formatEther(tx.value),
+        token: "ETH", // Simplified for now
+        counterparty: tx.from.toLowerCase() === address.toLowerCase() ? tx.to : tx.from,
+        status: tx.txreceipt_status === "1" ? "Confirmed" : "Failed",
+        hash: tx.hash,
+      }));
+    } catch(e) {
+      console.error("Failed to fetch EVM history", e);
+      return [];
+    }
   },
 };
 
@@ -156,6 +191,37 @@ export const sol = {
     const sig = await conn.sendRawTransaction(tx.serialize());
     return sig;
   },
+  async getHistory(rpcUrl: string, address: string) {
+    const conn = new Connection(rpcUrl, "confirmed");
+    try {
+      const signatures = await conn.getSignaturesForAddress(new PublicKey(address), { limit: 10 });
+      const txs = [];
+      for (const sigInfo of signatures) {
+        const txDetails = await conn.getTransaction(sigInfo.signature, { maxSupportedTransactionVersion: 0 });
+        if (!txDetails) continue;
+
+        const { transaction, meta } = txDetails;
+        const msg = transaction.message;
+        const isSent = msg.accountKeys[0].toBase58() === address;
+        
+        // This is a simplified amount calculation, real logic can be complex
+        const pre = meta?.preBalances || [];
+        const post = meta?.postBalances || [];
+        const amountChange = pre.length > 1 && post.length > 1 ? Math.abs(post[0] - pre[0]) / 1e9 : 0;
+        
+        txs.push({
+          type: isSent ? "Sent" : "Received",
+          amount: amountChange.toFixed(6),
+          token: "SOL",
+          counterparty: isSent ? msg.accountKeys[1].toBase58() : msg.accountKeys[0].toBase58(),
+          status: meta?.err ? "Failed" : "Confirmed",
+          hash: sigInfo.signature,
+        });
+      }
+      return txs;
+    } catch(e) {
+      console.error("Failed to fetch Solana history", e);
+      return [];
+    }
+  },
 };
-
-
