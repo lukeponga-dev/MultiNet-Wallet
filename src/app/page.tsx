@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -21,14 +22,13 @@ import {
 import { useWallet } from "@/context/WalletContext";
 import { evm, sol } from "@/lib/wallet-engine";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SendModal } from "@/components/dashboard/send-modal";
-import { ReceiveModal } from "@/components/dashboard/receive-modal";
 import { DarkModeToggle } from "@/components/dashboard/dark-mode-toggle";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SendForm } from "@/components/dashboard/send-form";
+import { ReceiveView } from "@/components/dashboard/receive-view";
 
 export default function Home() {
   const [netOpen, setNetOpen] = useState(false);
-  const [isSendModalOpen, setSendModalOpen] = useState(false);
-  const [isReceiveModalOpen, setReceiveModalOpen] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [isClient, setIsClient] = useState(false);
 
@@ -89,14 +89,11 @@ export default function Home() {
                 </div>
             </header>
             <section className="space-y-4">
-                <Skeleton className="h-48 w-full" />
+                <Skeleton className="h-40 w-full" />
             </section>
-            <section>
-                <h2 className="mb-2 text-lg font-headline">Recent activity</h2>
-                <div className="space-y-3">
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                </div>
+             <section className="space-y-4">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-32 w-full" />
             </section>
         </div>
     );
@@ -149,16 +146,23 @@ export default function Home() {
       {hasWallets && activeWallet ? (
         <>
             <section className="space-y-4">
-                <WalletCard 
-                  wallet={activeWallet} 
-                  onSend={() => setSendModalOpen(true)}
-                  onReceive={() => setReceiveModalOpen(true)}
-                />
+                <WalletCard wallet={activeWallet} />
             </section>
 
-            <section>
-                <h2 className="mb-2 text-lg font-headline">Recent activity</h2>
-                <div className="flex flex-col">
+            <Tabs defaultValue="send">
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="send">Send</TabsTrigger>
+                <TabsTrigger value="receive">Receive</TabsTrigger>
+                <TabsTrigger value="history">History</TabsTrigger>
+              </TabsList>
+              <TabsContent value="send">
+                <SendForm wallet={activeWallet} />
+              </TabsContent>
+              <TabsContent value="receive">
+                <ReceiveView address={activeWallet.address} />
+              </TabsContent>
+              <TabsContent value="history">
+                 <div className="flex flex-col mt-4">
                   {historyLoading ? (
                     <div className="space-y-3">
                       <Skeleton className="h-12 w-full" />
@@ -170,7 +174,8 @@ export default function Home() {
                     <p className="text-sm text-muted-foreground text-center py-4">No transactions yet.</p>
                   )}
                 </div>
-            </section>
+              </TabsContent>
+            </Tabs>
         </>
       ) : (
         <div className="text-center py-20">
@@ -194,20 +199,6 @@ export default function Home() {
         onSelect={(n) => { setActiveNetwork(n); setNetOpen(false); }}
         onClose={() => setNetOpen(false)}
       />
-      {activeWallet && (
-        <>
-          <SendModal 
-            open={isSendModalOpen}
-            onClose={() => setSendModalOpen(false)}
-            wallet={activeWallet}
-          />
-          <ReceiveModal
-            open={isReceiveModalOpen}
-            onClose={() => setReceiveModalOpen(false)}
-            address={activeWallet.address}
-          />
-        </>
-      )}
     </div>
   );
 }

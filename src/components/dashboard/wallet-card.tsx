@@ -2,9 +2,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Copy, ArrowUpRight, ArrowDownLeft } from "lucide-react";
+import { Copy } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { Wallet } from "@/lib/types";
 import { evm, sol } from "@/lib/wallet-engine";
@@ -13,11 +13,9 @@ import { useWallet } from "@/context/WalletContext";
 
 type WalletCardProps = {
   wallet: Wallet;
-  onSend: () => void;
-  onReceive: () => void;
 };
 
-export function WalletCard({ wallet, onSend, onReceive }: WalletCardProps) {
+export function WalletCard({ wallet }: WalletCardProps) {
   const [balance, setBalance] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const { activeNetwork } = useWallet();
@@ -76,10 +74,6 @@ export function WalletCard({ wallet, onSend, onReceive }: WalletCardProps) {
           <p className="mt-2 text-2xl font-bold">{balance?.toFixed(4) || '0.00'} {tokenSymbol}</p>
         )}
       </CardContent>
-      <CardFooter className="gap-2">
-        <Button className="w-full font-headline" onClick={onSend}><ArrowUpRight className="mr-2 h-4 w-4"/>Send</Button>
-        <Button className="w-full font-headline" variant="secondary" onClick={onReceive}><ArrowDownLeft className="mr-2 h-4 w-4"/>Receive</Button>
-      </CardFooter>
     </Card>
   );
 }

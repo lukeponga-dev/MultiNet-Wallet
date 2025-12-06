@@ -159,7 +159,7 @@ function getApiUrl(network: string): string | null {
     const chainId = chainIds[network];
     if (!chainId) return null;
 
-    const baseUrl = 'https://api.etherscan.io/api';
+    const baseUrl = 'https://api.etherscan.io/v2/api';
     
     return `${baseUrl}?module=account&action=txlist&sort=desc&chainid=${chainId}${keyParam}`;
 }

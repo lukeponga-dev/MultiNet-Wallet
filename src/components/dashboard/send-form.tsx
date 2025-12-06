@@ -2,7 +2,6 @@
 "use client";
 
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,8 +9,10 @@ import { useToast } from "@/hooks/use-toast";
 import { evm, sol, decryptSecret } from "@/lib/wallet-engine";
 import type { Wallet } from "@/lib/types";
 import { useWallet } from "@/context/WalletContext";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { ArrowUpRight } from "lucide-react";
 
-export function SendModal({ open, onClose, wallet }: { open: boolean, onClose: () => void, wallet: Wallet }) {
+export function SendForm({ wallet }: { wallet: Wallet }) {
     const [to, setTo] = useState("");
     const [amount, setAmount] = useState("");
     const [loading, setLoading] = useState(false);
@@ -62,7 +63,9 @@ export function SendModal({ open, onClose, wallet }: { open: boolean, onClose: (
                 title: "Transaction Submitted",
                 description: `Hash: ${txHash.slice(0,10)}...`,
             });
-            onClose();
+            // Clear fields after successful send
+            setTo("");
+            setAmount("");
 
         } catch (e: any) {
             console.error("Send failed:", e);
@@ -77,43 +80,33 @@ export function SendModal({ open, onClose, wallet }: { open: boolean, onClose: (
             });
         } finally {
             setLoading(false);
-            setTo("");
-            setAmount("");
         }
     };
 
     return (
-        <Dialog open={open} onOpenChange={(isOpen) => {
-          if (!isOpen) {
-            setTo("");
-            setAmount("");
-            onClose();
-          }
-        }}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle className="font-headline">Send from {wallet.name}</DialogTitle>
-                    <DialogDescription>
-                        Enter the recipient's address and the amount to send. Double-check the address before proceeding.
-                    </DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                    <div className="grid gap-2">
-                        <Label htmlFor="recipient-address">Recipient Address</Label>
-                        <Input id="recipient-address" value={to} onChange={(e) => setTo(e.target.value)} placeholder={wallet.type === 'evm' ? '0x...' : 'Solana address...'} />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="amount">Amount</Label>
-                        <Input id="amount" value={amount} onChange={(e) => setAmount(e.target.value)} type="number" placeholder="0.0" />
-                    </div>
+        <Card>
+            <CardHeader>
+                <CardTitle className="font-headline">Send</CardTitle>
+                <CardDescription>
+                    Enter the recipient's address and the amount to send. Double-check the address before proceeding.
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+                <div className="grid gap-2">
+                    <Label htmlFor="recipient-address">Recipient Address</Label>
+                    <Input id="recipient-address" value={to} onChange={(e) => setTo(e.target.value)} placeholder={wallet.type === 'evm' ? '0x...' : 'Solana address...'} />
                 </div>
-                <DialogFooter>
-                    <Button variant="secondary" onClick={onClose}>Cancel</Button>
-                    <Button onClick={handleSend} disabled={loading}>{loading ? "Sending..." : "Send"}</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                <div className="grid gap-2">
+                    <Label htmlFor="amount">Amount</Label>
+                    <Input id="amount" value={amount} onChange={(e) => setAmount(e.target.value)} type="number" placeholder="0.0" />
+                </div>
+            </CardContent>
+            <CardFooter>
+                 <Button onClick={handleSend} disabled={loading} className="w-full">
+                    <ArrowUpRight className="mr-2 h-4 w-4" />
+                    {loading ? "Sending..." : "Send"}
+                </Button>
+            </CardFooter>
+        </Card>
     );
 }
-
-    
