@@ -112,7 +112,7 @@ export async function decryptSecret(ciphertextHex: string, ivHex: string, passwo
 
 // --- Blockchain Actions ---
 
-function getApiUrl(network: Network): string | null {
+function getApiUrl(network: Network, module: string, action: string): string | null {
     if (network.isCustom) {
         // Custom network API URLs might need a more robust configuration system
         return null;
@@ -135,7 +135,7 @@ function getApiUrl(network: Network): string | null {
     const baseUrl = baseApiUrls[network.networkKey];
     if (!baseUrl) return null;
     
-    return `${baseUrl}?module=account&action=txlist&sort=desc${keyParam}`;
+    return `${baseUrl}?module=${module}&action=${action}${keyParam}`;
 }
 
 
@@ -154,13 +154,13 @@ export const evm = {
     return tx;
   },
   async getHistory(address: string, network: Network) {
-    const baseUrl = getApiUrl(network);
+    const baseUrl = getApiUrl(network, 'account', 'txlist');
     if (!baseUrl) {
       console.warn(`Transaction history is not available for custom network "${network.name}" without an explorer API URL.`);
       return [];
     };
 
-    const url = `${baseUrl}&address=${address}&startblock=0&endblock=99999999`;
+    const url = `${baseUrl}&address=${address}&startblock=0&endblock=99999999&sort=desc`;
     try {
         const res = await fetch(url);
         if (!res.ok) {
@@ -190,6 +190,32 @@ export const evm = {
     } catch(e) {
         console.error("Failed to fetch EVM history:", e);
         return [];
+    }
+  },
+  async getContractAbi(address: string, network: Network): Promise<any[]> {
+    const baseUrl = getApiUrl(network, 'contract', 'getabi');
+    if (!baseUrl) {
+      console.warn(`ABI fetching is not available for custom network "${network.name}" without an explorer API URL.`);
+      return [];
+    }
+
+    const url = `${baseUrl}&address=${address}`;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) {
+        console.error(`Explorer API request for ABI failed with status ${res.status}`);
+        return [];
+      }
+      const data = await res.json();
+      if (data.status === '1') {
+        return JSON.parse(data.result);
+      } else {
+        console.error("Failed to get ABI:", data.message);
+        return [];
+      }
+    } catch (e) {
+      console.error("Error fetching contract ABI:", e);
+      return [];
     }
   },
   async pingRpc(rpcUrl: string): Promise<boolean> {
