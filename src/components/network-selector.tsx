@@ -3,9 +3,10 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Network, useWallet } from "@/context/WalletContext";
 import { AddNetworkForm } from "./add-network-form";
+import { DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 export function NetworkPill({ current, onOpen, disabled = false }: { current: Network, onOpen: () => void, disabled?: boolean }) {
   return (
@@ -22,6 +23,11 @@ export function NetworkModal({ open, onSelect, onClose }: { open: boolean, onSel
   const { networks, addNetwork } = useWallet();
 
   const handleAddNetwork = (network: Omit<Network, 'status' | 'isCustom' | 'networkKey'>) => {
+    // Basic validation to prevent duplicate chain IDs if they matter for your logic
+    if (networks.some(n => n.chainId > 0 && n.chainId === network.chainId)) {
+        // In a real app, you might want a toast here
+        console.warn(`Network with Chain ID ${network.chainId} already exists.`);
+    }
     addNetwork({ ...network, networkKey: `custom-${network.chainId}`, isCustom: true });
     setView('list'); // Switch back to list view after adding
   };
@@ -41,21 +47,20 @@ export function NetworkModal({ open, onSelect, onClose }: { open: boolean, onSel
             </DialogHeader>
             <ul className="divide-y divide-border px-2 max-h-[60vh] overflow-y-auto">
               {networks.map((n) => (
-                <li key={n.chainId ?? n.name} className="flex items-center justify-between py-3 px-4">
+                <li key={n.networkKey} className="flex items-center justify-between py-3 px-4">
                   <div className="flex items-center gap-3">
                     <span className="h-2 w-2 rounded-full bg-green-500"></span>
                     <div>
                         <p className="font-medium font-headline">{n.name} <span className="text-xs text-muted-foreground">{n.token}</span></p>
-                        <p className="text-xs text-muted-foreground">Chain ID: {n.chainId > 0 ? n.chainId : "—"} · Status: {n.status}</p>
+                        <p className="text-xs text-muted-foreground">Chain ID: {n.chainId > 0 ? n.chainId : "—"}</p>
                     </div>
                   </div>
                   <Button variant="ghost" onClick={() => onSelect(n)}>Switch</Button>
                 </li>
               ))}
             </ul>
-            <DialogFooter className="flex gap-2 p-6 pt-4 bg-muted/50 rounded-b-lg">
-              <Button variant="outline">Manage RPC endpoints</Button>
-              <Button onClick={() => setView('add')}>Add custom network</Button>
+            <DialogFooter className="flex flex-row justify-end gap-2 p-6 pt-4 bg-muted/50 rounded-b-lg">
+              <Button onClick={() => setView('add')}>Add Custom Network</Button>
             </DialogFooter>
           </>
         )}

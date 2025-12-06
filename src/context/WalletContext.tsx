@@ -45,12 +45,12 @@ type WalletContextType = {
 const WalletContext = createContext<WalletContextType | undefined>(undefined);
 
 const defaultNetworks: Omit<Network, 'status'>[] = [
-    { name: "Ethereum", token: "ETH", chainId: 1, networkKey: "ethereum", rpcUrl: "https://eth-mainnet.public.blastapi.io" },
-    { name: "Polygon", token: "MATIC", chainId: 137, networkKey: "polygon", rpcUrl: "https://polygon-mainnet.public.blastapi.io" },
-    { name: "Solana", token: "SOL", chainId: -1, networkKey: "solana", rpcUrl: "https://api.mainnet-beta.solana.com" },
-    { name: "Base", token: "ETH", chainId: 8453, networkKey: "base", rpcUrl: "https://base-mainnet.public.blastapi.io" },
-    { name: "BNB Smart Chain", token: "BNB", chainId: 56, networkKey: "bnb", rpcUrl: "https://bsc-mainnet.public.blastapi.io" },
-    { name: "Avalanche", token: "AVAX", chainId: 43114, networkKey: "avalanche", rpcUrl: "https://ava-mainnet.public.blastapi.io" },
+    { name: "Ethereum", token: "ETH", chainId: 1, networkKey: "ethereum", rpcUrl: "https://eth-mainnet.public.blastapi.io", explorerUrl: "https://etherscan.io" },
+    { name: "Polygon", token: "MATIC", chainId: 137, networkKey: "polygon", rpcUrl: "https://polygon-mainnet.public.blastapi.io", explorerUrl: "https://polygonscan.com" },
+    { name: "Solana", token: "SOL", chainId: -1, networkKey: "solana", rpcUrl: "https://api.mainnet-beta.solana.com", explorerUrl: "https://solscan.io" },
+    { name: "Base", token: "ETH", chainId: 8453, networkKey: "base", rpcUrl: "https://base-mainnet.public.blastapi.io", explorerUrl: "https://basescan.org" },
+    { name: "BNB Smart Chain", token: "BNB", chainId: 56, networkKey: "bnb", rpcUrl: "https://bsc-mainnet.public.blastapi.io", explorerUrl: "https://bscscan.com" },
+    { name: "Avalanche", token: "AVAX", chainId: 43114, networkKey: "avalanche", rpcUrl: "https://ava-mainnet.public.blastapi.io", explorerUrl: "https://snowtrace.io" },
 ];
 
 export function WalletProvider({ children }: { children: ReactNode }) {
@@ -60,7 +60,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [activeWalletId, setActiveWalletId] = useState<string | null>(null);
   
   const [networks, setNetworks] = useState<Network[]>(() => defaultNetworks.map(n => ({...n, status: 'Unknown'})));
-  const [activeNetwork, setActiveNetwork] = useState<Network>(networks[0]);
+  const [activeNetwork, setActiveNetworkInternal] = useState<Network>(() => networks.find(n => n.networkKey === 'ethereum') || {...defaultNetworks[0], status: 'Unknown'});
 
   const { toast } = useToast();
 
@@ -81,8 +81,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     
     // Custom Networks
     const savedNetworks = localStorage.getItem('customNetworks');
-    const parsedCustomNetworks = savedNetworks ? JSON.parse(savedNetworks) : [];
-    setNetworks([...defaultNetworks.map(n => ({...n, status: 'Unknown'})), ...parsedCustomNetworks]);
+    const customNetworks = savedNetworks ? JSON.parse(savedNetworks) : [];
+    const allNetworks = [...defaultNetworks.map(n => ({...n, status: 'Unknown'})), ...customNetworks];
+    setNetworks(allNetworks);
+    
+    // Active Network
+    const savedActiveNetworkKey = localStorage.getItem('activeNetworkKey');
+    const savedActiveNetwork = allNetworks.find(n => n.networkKey === savedActiveNetworkKey);
+    if (savedActiveNetwork) {
+        setActiveNetworkInternal(savedActiveNetwork);
+    }
 
   }, []);
 
@@ -123,12 +131,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // When active wallet changes, switch active network if needed
   useEffect(() => {
     if (activeWallet) {
-        const walletNetworkInfo = networks.find(n => n.networkKey === activeWallet.network);
-        if (activeWallet.type === 'solana' && activeNetwork.networkKey !== 'solana') {
-            const solanaNetwork = networks.find(n => n.networkKey === 'solana');
-            if(solanaNetwork) setActiveNetwork(solanaNetwork);
-        } else if (activeWallet.type === 'evm' && walletNetworkInfo && activeNetwork.networkKey !== walletNetworkInfo.networkKey) {
-            setActiveNetwork(walletNetworkInfo);
+        const solanaNetwork = networks.find(n => n.networkKey === 'solana');
+        if (activeWallet.type === 'solana' && activeNetwork.networkKey !== 'solana' && solanaNetwork) {
+            setActiveNetworkInternal(solanaNetwork);
+        } else if (activeWallet.type === 'evm') {
+            const walletNetwork = networks.find(n => n.networkKey === activeWallet.network);
+            if(walletNetwork && activeNetwork.networkKey !== walletNetwork.networkKey) {
+                // This case is less common now that active network is persisted.
+                // It handles syncing if localStorage gets out of sync.
+                setActiveNetworkInternal(walletNetwork);
+            }
         }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -167,6 +179,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         return updatedNetworks;
     });
     toast({
+        variant: "success",
         title: "Network Added",
         description: `Successfully added ${network.name}.`,
     });
@@ -178,10 +191,23 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }
 
   const handleSetActiveNetwork = (network: Network) => {
-    if (activeWallet?.type === 'evm') {
-      setActiveNetwork(network);
-      setTransactions([]); // Clear history on network change
+    if (activeWallet?.type === 'solana') {
+        toast({
+            variant: 'warning',
+            title: "Network Switching Disabled",
+            description: "You cannot switch networks for a Solana wallet.",
+        });
+        return;
     }
+    setActiveNetworkInternal(network);
+    setTransactions([]); // Clear history on network change
+    if(isClient) {
+        localStorage.setItem('activeNetworkKey', network.networkKey);
+    }
+    toast({
+        title: "Network Switched",
+        description: `Active network is now ${network.name}.`
+    });
   }
 
   return (
