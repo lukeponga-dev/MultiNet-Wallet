@@ -3,6 +3,10 @@
 
 import { StatusChip } from "@/components/status-chip";
 import { ArrowUpRight, ArrowDownLeft } from "lucide-react";
+import Link from "next/link";
+import { getExplorerUrl } from "@/lib/explorer";
+import { useWallet } from "@/context/WalletContext";
+
 
 type Tx = {
     hash: string;
@@ -18,9 +22,11 @@ export function TxItem({ tx, selfAddress }: { tx: Tx, selfAddress: string }) {
   const isSent = tx.from.toLowerCase() === selfAddress.toLowerCase();
   const counterparty = isSent ? tx.to : tx.from;
   const shortCounterparty = `${counterparty.slice(0, 6)}…${counterparty.slice(-4)}`;
+  const { activeNetwork } = useWallet();
+  const explorerUrl = getExplorerUrl(tx.hash, activeNetwork.networkKey);
   
   return (
-    <div className="border-b py-3 dark:border-border">
+    <Link href={`/tx/${tx.hash}?explorerUrl=${encodeURIComponent(explorerUrl)}`} className="block border-b py-3 transition-colors hover:bg-muted/50 dark:border-border">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             {isSent ? <ArrowUpRight className="h-5 w-5 text-muted-foreground"/> : <ArrowDownLeft className="h-5 w-5 text-muted-foreground"/>}
@@ -36,6 +42,6 @@ export function TxItem({ tx, selfAddress }: { tx: Tx, selfAddress: string }) {
             <StatusChip status={tx.status} />
           </div>
         </div>
-    </div>
+    </Link>
   );
 }

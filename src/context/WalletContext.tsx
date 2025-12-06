@@ -61,7 +61,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setWallets(parsedWallets);
 
     const savedId = localStorage.getItem('activeWalletId');
-    if (savedId && parsedWallets.some(w => w.id === savedId)) {
+    if (savedId && parsedWallets.some((w: Wallet) => w.id === savedId)) {
       setActiveWalletId(savedId);
     } else if (parsedWallets.length > 0) {
       setActiveWalletId(parsedWallets[0].id);
@@ -107,12 +107,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // When active wallet changes, switch active network if needed
   useEffect(() => {
     if (activeWallet) {
-        const walletNetwork = supportedNetworks.find(n => n.networkKey === activeWallet.network);
+        const walletNetworkInfo = supportedNetworks.find(n => n.networkKey === activeWallet.network);
         if (activeWallet.type === 'solana' && activeNetwork.networkKey !== 'solana') {
             const solanaNetwork = supportedNetworks.find(n => n.networkKey === 'solana');
             if(solanaNetwork) setActiveNetwork(solanaNetwork);
-        } else if (activeWallet.type === 'evm' && walletNetwork && activeNetwork.networkKey !== walletNetwork.networkKey) {
-            setActiveNetwork(walletNetwork);
+        } else if (activeWallet.type === 'evm' && walletNetworkInfo && activeNetwork.networkKey !== walletNetworkInfo.networkKey) {
+            setActiveNetwork(walletNetworkInfo);
         }
     }
   }, [activeWallet, activeNetwork.networkKey]);
@@ -161,5 +161,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 export function useWallet() {
   const ctx = useContext(WalletContext);
   if (!ctx) throw new Error("useWallet must be used within WalletProvider");
-  return ctx;
+  const { activeWallet, ...rest } = ctx;
+  
+  // A bit of a hack to inject the address into the network object for convenience
+  const activeNetworkWithAddress = {
+      ...ctx.activeNetwork,
+      address: activeWallet?.address || ''
+  };
+
+  return { ...rest, activeWallet, activeNetwork: activeNetworkWithAddress };
 }
