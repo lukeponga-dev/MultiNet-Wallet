@@ -1,3 +1,4 @@
+
 "use client";
 
 import { ethers } from "ethers";
@@ -5,6 +6,7 @@ import * as bip39 from "bip39";
 import { derivePath } from "ed25519-hd-key"; // for Solana BIP44
 import nacl from "tweetnacl";
 import { PublicKey, Connection, Transaction, SystemProgram, } from "@solana/web3.js";
+import { Network } from "@/context/WalletContext";
 
 export const PATHS: { [key: string]: string } = {
   ethereum: "m/44'/60'/0'/0/0",
@@ -110,78 +112,47 @@ export async function decryptSecret(ciphertextHex: string, ivHex: string, passwo
 
 // --- Blockchain Actions ---
 
-function getRpcUrl(network: string): string | null {
-    const alchemyKey = process.env.NEXT_PUBLIC_ALCHEMY_API_KEY;
-    if (alchemyKey) {
-        const alchemyUrls: { [key: string]: string } = {
-            ethereum: `https://eth-mainnet.g.alchemy.com/v2/${alchemyKey}`,
-            polygon: `https://polygon-mainnet.g.alchemy.com/v2/${alchemyKey}`,
-            base: `https://base-mainnet.g.alchemy.com/v2/${alchemyKey}`,
-            avalanche: `https://avax-mainnet.g.alchemy.com/v2/${alchemyKey}`,
-            // bnb is not supported by default on alchemy, would require custom app
-        };
-        if (alchemyUrls[network]) return alchemyUrls[network];
+function getApiUrl(network: Network): string | null {
+    if (network.isCustom) {
+        return network.explorerUrl ? `${network.explorerUrl}/api` : null;
     }
     
-    // Fallback to public RPCs if no Alchemy key is provided or network not in alchemy list
-    if (alchemyKey) {
-        console.warn(`Alchemy key provided, but no specific endpoint for "${network}". Falling back to public RPC.`);
-    } else {
-        console.warn("NEXT_PUBLIC_ALCHEMY_API_KEY not set. Using public RPCs. This may result in rate-limiting or instability.");
-    }
-
-    const publicRpcs: { [key: string]: string } = {
-      ethereum: "https://eth-mainnet.public.blastapi.io",
-      polygon: "https://polygon-mainnet.public.blastapi.io",
-      base: "https://base-mainnet.public.blastapi.io",
-      bnb: "https://bsc-mainnet.public.blastapi.io",
-      avalanche: "https://ava-mainnet.public.blastapi.io",
-    };
-    return publicRpcs[network] || null;
-}
-
-function getApiUrl(network: string): string | null {
     const etherscanKey = process.env.NEXT_PUBLIC_ETHERSCAN_KEY;
-    
     if (!etherscanKey) {
-        console.warn("NEXT_PUBLIC_ETHERSCAN_KEY not set. Transaction history may be unavailable or rate-limited.");
+        console.warn("NEXT_PUBLIC_ETHERSCAN_KEY not set. Transaction history may be unavailable or rate-limited for default networks.");
     }
     const keyParam = etherscanKey ? `&apikey=${etherscanKey}` : "";
 
-    const chainIds: { [key: string]: string } = {
-        ethereum: '1',
-        polygon: '137',
-        base: '8453',
-        bnb: '56',
-        avalanche: '43114',
+    const baseApiUrls: { [key: string]: string } = {
+        ethereum: 'https://api.etherscan.io/api',
+        polygon: 'https://api.polygonscan.com/api',
+        base: 'https://api.basescan.org/api',
+        bnb: 'https://api.bscscan.com/api',
+        avalanche: 'https://api.snowtrace.io/api',
     };
 
-    const chainId = chainIds[network];
-    if (!chainId) return null;
-
-    const baseUrl = 'https://api.etherscan.io/v2/api';
+    const baseUrl = baseApiUrls[network.networkKey];
+    if (!baseUrl) return null;
     
-    return `${baseUrl}?module=account&action=txlist&sort=desc&chainid=${chainId}${keyParam}`;
+    return `${baseUrl}?module=account&action=txlist&sort=desc${keyParam}`;
 }
 
 
 export const evm = {
-  async getBalance(address: string, network: string) {
-    const rpcUrl = getRpcUrl(network);
-    if (!rpcUrl) throw new Error(`Unsupported network: ${network}`);
-    const provider = new ethers.JsonRpcProvider(rpcUrl);
+  async getBalance(address: string, network: Network) {
+    if (!network.rpcUrl) throw new Error(`RPC URL is not configured for network: ${network.name}`);
+    const provider = new ethers.JsonRpcProvider(network.rpcUrl);
     const wei = await provider.getBalance(address);
     return Number(ethers.formatEther(wei));
   },
-  async send(privateKey: string, to: string, amountEth: string | number, network: string) {
-    const rpcUrl = getRpcUrl(network);
-    if (!rpcUrl) throw new Error(`Unsupported network: ${network}`);
-    const provider = new ethers.JsonRpcProvider(rpcUrl);
+  async send(privateKey: string, to: string, amountEth: string | number, network: Network) {
+    if (!network.rpcUrl) throw new Error(`RPC URL is not configured for network: ${network.name}`);
+    const provider = new ethers.JsonRpcProvider(network.rpcUrl);
     const wallet = new ethers.Wallet(privateKey, provider);
     const tx = await wallet.sendTransaction({ to, value: ethers.parseEther(String(amountEth)) });
     return tx;
   },
-  async getHistory(address: string, network: string) {
+  async getHistory(address: string, network: Network) {
     const baseUrl = getApiUrl(network);
     if (!baseUrl) return [];
 
@@ -189,16 +160,16 @@ export const evm = {
     try {
         const res = await fetch(url);
         if (!res.ok) {
-            console.error(`Etherscan API request failed with status ${res.status}`);
+            console.error(`Explorer API request failed with status ${res.status}`);
             return [];
         }
         const data = await res.json();
 
         if (data.status === "0") {
              if (data.message === 'NOTOK' && data.result?.includes("Invalid API Key")) {
-              console.error("Invalid Etherscan API Key. Please check your NEXT_PUBLIC_ETHERSCAN_KEY.");
+              console.error("Invalid Etherscan/Explorer API Key. Please check your NEXT_PUBLIC_ETHERSCAN_KEY or custom network settings.");
             } else if (data.message === 'NOTOK') {
-              console.error("Etherscan API returned an error:", data.message, data.result);
+              console.error("Explorer API returned an error:", data.message, data.result);
             }
             return [];
         }
@@ -210,7 +181,7 @@ export const evm = {
             amount: Number(ethers.formatEther(tx.value)),
             status: tx.txreceipt_status === "1" ? "Confirmed" : "Failed",
             date: new Date(tx.timeStamp * 1000).toLocaleString(),
-            token: {ethereum: "ETH", polygon: "MATIC", base: "ETH", bnb: "BNB", avalanche: "AVAX"}[network] || "???"
+            token: network.token
         }));
     } catch(e) {
         console.error("Failed to fetch EVM history:", e);
@@ -243,8 +214,6 @@ export const sol = {
     tx.recentBlockhash = blockhash;
     tx.feePayer = fromPubkey;
     
-    // This signing method is deprecated but works for this simple case.
-    // For a real app, use a proper wallet adapter.
     const signedTx = new Transaction();
     signedTx.add(...tx.instructions);
     signedTx.recentBlockhash = tx.recentBlockhash;
@@ -270,7 +239,6 @@ export const sol = {
             const post = tx.meta.postBalances[selfIndex] || 0;
             const amount = (post - pre) / 1e9; // Lamports to SOL
             
-            // Find counterparty
             let counterparty = "Unknown";
             const instruction = tx.transaction.message.instructions.find(
               (inst: any) => inst.parsed?.type === "transfer" && (inst.parsed.info.source === address || inst.parsed.info.destination === address)
@@ -279,7 +247,6 @@ export const sol = {
               const { info } = instruction.parsed as any;
               counterparty = info.source === address ? info.destination : info.source;
             }
-
 
             return {
                 hash: sigInfo.signature,

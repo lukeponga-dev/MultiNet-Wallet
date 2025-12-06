@@ -23,7 +23,7 @@ export function TxItem({ tx, selfAddress }: { tx: Tx, selfAddress: string }) {
   const counterparty = isSent ? tx.to : tx.from;
   const shortCounterparty = `${counterparty.slice(0, 6)}…${counterparty.slice(-4)}`;
   const { activeNetwork } = useWallet();
-  const explorerUrl = getExplorerUrl(tx.hash, activeNetwork.networkKey);
+  const explorerUrl = getExplorerUrl(tx.hash, activeNetwork);
   
   return (
     <Link href={`/tx/${tx.hash}?explorerUrl=${encodeURIComponent(explorerUrl)}`} className="block border-b py-3 transition-colors hover:bg-muted/50 dark:border-border">

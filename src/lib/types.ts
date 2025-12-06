@@ -1,9 +1,11 @@
 
+
 export type EVMWallet = {
   id: string;
   name: string;
   address: string;
-  network: "ethereum" | "polygon" | "base" | "bnb" | "avalanche";
+  // network now refers to the networkKey in the Network type
+  network: string; 
   type: "evm";
   encryptedSecret: {
     ciphertext: string;

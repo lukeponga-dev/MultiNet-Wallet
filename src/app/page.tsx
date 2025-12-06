@@ -48,7 +48,6 @@ export default function Home() {
     removeWallet,
     transactions, 
     setTransactions,
-    networks,
     activeNetwork,
     setActiveNetwork
   } = useWallet();
@@ -64,7 +63,7 @@ export default function Home() {
       try {
         let history;
         if (activeWallet.type === 'evm') {
-          history = await evm.getHistory(activeWallet.address, activeNetwork.networkKey);
+          history = await evm.getHistory(activeWallet.address, activeNetwork);
         } else {
           history = await sol.getHistory(activeWallet.address);
         }
@@ -219,7 +218,6 @@ export default function Home() {
 
       <NetworkModal
         open={netOpen}
-        networks={networks.filter(n => n.networkKey !== 'solana')}
         onSelect={(n) => { setActiveNetwork(n); setNetOpen(false); }}
         onClose={() => setNetOpen(false)}
       />

@@ -30,7 +30,7 @@ export function SendForm({ wallet }: { wallet: Wallet }) {
             // Pre-flight balance check
             let currentBalance;
             if (wallet.type === 'evm') {
-                currentBalance = await evm.getBalance(wallet.address, activeNetwork.networkKey);
+                currentBalance = await evm.getBalance(wallet.address, activeNetwork);
             } else {
                 currentBalance = await sol.getBalance(wallet.address);
             }
@@ -52,7 +52,7 @@ export function SendForm({ wallet }: { wallet: Wallet }) {
             let txHash;
 
             if (wallet.type === "evm") {
-                const tx = await evm.send(decryptedSecret, to, amount, activeNetwork.networkKey);
+                const tx = await evm.send(decryptedSecret, to, amount, activeNetwork);
                 txHash = tx.hash;
             } else {
                 const secretKey = Uint8Array.from(Buffer.from(decryptedSecret, 'hex'));

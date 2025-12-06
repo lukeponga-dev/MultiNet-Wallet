@@ -30,7 +30,7 @@ export function WalletCard({ wallet }: WalletCardProps) {
       try {
         let newBalance;
         if (wallet.type === 'evm') {
-          newBalance = await evm.getBalance(wallet.address, activeNetwork.networkKey);
+          newBalance = await evm.getBalance(wallet.address, activeNetwork);
         } else {
           newBalance = await sol.getBalance(wallet.address);
         }

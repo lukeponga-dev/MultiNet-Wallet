@@ -18,9 +18,12 @@ type Transaction = {
 export type Network = {
     name: string;
     token: string;
-    chainId?: number;
-    status: "Connected" | "Healthy";
-    networkKey: "ethereum" | "polygon" | "base" | "bnb" | "avalanche" | "solana";
+    chainId: number;
+    status: "Connected" | "Healthy" | "Unknown";
+    networkKey: string; // "ethereum", "polygon", etc. or a custom identifier
+    rpcUrl: string;
+    explorerUrl?: string;
+    isCustom?: boolean;
 };
 
 
@@ -35,18 +38,19 @@ type WalletContextType = {
   networks: Network[];
   activeNetwork: Network;
   setActiveNetwork: (network: Network) => void;
+  addNetwork: (network: Omit<Network, 'status'>) => void;
   isClient: boolean;
 };
 
 const WalletContext = createContext<WalletContextType | undefined>(undefined);
 
-const supportedNetworks: Network[] = [
-    { name: "Ethereum", token: "ETH", chainId: 1, status: "Connected", networkKey: "ethereum" },
-    { name: "Polygon", token: "MATIC", chainId: 137, status: "Connected", networkKey: "polygon" },
-    { name: "Solana", token: "SOL", status: "Healthy", networkKey: "solana" },
-    { name: "Base", token: "ETH", chainId: 8453, status: "Connected", networkKey: "base"},
-    { name: "BNB Smart Chain", token: "BNB", chainId: 56, status: "Connected", networkKey: "bnb"},
-    { name: "Avalanche", token: "AVAX", chainId: 43114, status: "Connected", networkKey: "avalanche"},
+const defaultNetworks: Omit<Network, 'status'>[] = [
+    { name: "Ethereum", token: "ETH", chainId: 1, networkKey: "ethereum", rpcUrl: "https://eth-mainnet.public.blastapi.io" },
+    { name: "Polygon", token: "MATIC", chainId: 137, networkKey: "polygon", rpcUrl: "https://polygon-mainnet.public.blastapi.io" },
+    { name: "Solana", token: "SOL", chainId: -1, networkKey: "solana", rpcUrl: "https://api.mainnet-beta.solana.com" },
+    { name: "Base", token: "ETH", chainId: 8453, networkKey: "base", rpcUrl: "https://base-mainnet.public.blastapi.io" },
+    { name: "BNB Smart Chain", token: "BNB", chainId: 56, networkKey: "bnb", rpcUrl: "https://bsc-mainnet.public.blastapi.io" },
+    { name: "Avalanche", token: "AVAX", chainId: 43114, networkKey: "avalanche", rpcUrl: "https://ava-mainnet.public.blastapi.io" },
 ];
 
 export function WalletProvider({ children }: { children: ReactNode }) {
@@ -54,21 +58,32 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [activeWalletId, setActiveWalletId] = useState<string | null>(null);
-  const [activeNetwork, setActiveNetwork] = useState<Network>(supportedNetworks[0]);
+  
+  const [networks, setNetworks] = useState<Network[]>(() => defaultNetworks.map(n => ({...n, status: 'Unknown'})));
+  const [activeNetwork, setActiveNetwork] = useState<Network>(networks[0]);
+
   const { toast } = useToast();
 
   useEffect(() => {
     setIsClient(true);
+    // Wallets
     const savedWallets = localStorage.getItem('wallets');
     const parsedWallets = savedWallets ? JSON.parse(savedWallets) : [];
     setWallets(parsedWallets);
 
+    // Active Wallet
     const savedId = localStorage.getItem('activeWalletId');
     if (savedId && parsedWallets.some((w: Wallet) => w.id === savedId)) {
       setActiveWalletId(savedId);
     } else if (parsedWallets.length > 0) {
       setActiveWalletId(parsedWallets[0].id);
     }
+    
+    // Custom Networks
+    const savedNetworks = localStorage.getItem('customNetworks');
+    const parsedCustomNetworks = savedNetworks ? JSON.parse(savedNetworks) : [];
+    setNetworks([...defaultNetworks.map(n => ({...n, status: 'Unknown'})), ...parsedCustomNetworks]);
+
   }, []);
 
   const activeWallet = wallets.find(w => w.id === activeWalletId) || (wallets.length > 0 ? wallets[0] : null);
@@ -80,12 +95,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           localStorage.removeItem('activeWalletId');
           setActiveWalletId(null);
       } else if (!activeWalletId && wallets.length > 0) {
-          // If there's no active wallet but there are wallets, set the first one as active.
           const newActiveId = wallets[0].id;
           setActiveWalletId(newActiveId);
           localStorage.setItem('activeWalletId', newActiveId);
       } else if (activeWalletId && !wallets.some(w => w.id === activeWalletId)) {
-          // If the active wallet was removed, set a new one
           const newActiveId = wallets.length > 0 ? wallets[0].id : null;
           setActiveWalletId(newActiveId);
           if (newActiveId) {
@@ -110,15 +123,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // When active wallet changes, switch active network if needed
   useEffect(() => {
     if (activeWallet) {
-        const walletNetworkInfo = supportedNetworks.find(n => n.networkKey === activeWallet.network);
+        const walletNetworkInfo = networks.find(n => n.networkKey === activeWallet.network);
         if (activeWallet.type === 'solana' && activeNetwork.networkKey !== 'solana') {
-            const solanaNetwork = supportedNetworks.find(n => n.networkKey === 'solana');
+            const solanaNetwork = networks.find(n => n.networkKey === 'solana');
             if(solanaNetwork) setActiveNetwork(solanaNetwork);
         } else if (activeWallet.type === 'evm' && walletNetworkInfo && activeNetwork.networkKey !== walletNetworkInfo.networkKey) {
             setActiveNetwork(walletNetworkInfo);
         }
     }
-  }, [activeWallet, activeNetwork.networkKey]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeWallet]);
 
 
   const addWallet = (wallet: Wallet) => {
@@ -142,6 +156,22 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     })
   };
 
+  const addNetwork = (network: Omit<Network, 'status'>) => {
+    const newNetwork: Network = { ...network, status: 'Unknown', isCustom: true };
+    setNetworks(prev => {
+        const updatedNetworks = [...prev, newNetwork];
+        const customNetworks = updatedNetworks.filter(n => n.isCustom);
+        if (isClient) {
+            localStorage.setItem('customNetworks', JSON.stringify(customNetworks));
+        }
+        return updatedNetworks;
+    });
+    toast({
+        title: "Network Added",
+        description: `Successfully added ${network.name}.`,
+    });
+  }
+
   const handleSetActiveWallet = (walletId: string | null) => {
     setActiveWalletId(walletId);
     setTransactions([]); 
@@ -163,9 +193,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         removeWallet,
         setTransactions, 
         setActiveWallet: handleSetActiveWallet,
-        networks: supportedNetworks,
+        networks,
         activeNetwork,
         setActiveNetwork: handleSetActiveNetwork,
+        addNetwork,
         isClient
     }}>
       {children}
