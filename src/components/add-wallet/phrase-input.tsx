@@ -18,16 +18,13 @@ export function PhraseInput({ count = 12, value = [], onChange, errorIndex = nul
     const pastedText = e.clipboardData.getData('text');
     const pastedWords = pastedText.split(/\s+/).filter(Boolean);
     
-    if (pastedWords.length > 1) {
-      const newValue = [...value];
-      for (let i = 0; i < pastedWords.length && (startIndex + i) < count; i++) {
-        newValue[startIndex + i] = pastedWords[i].toLowerCase();
-      }
-      onChange?.(newValue);
-    } else {
-        // If only one word is pasted, treat it as normal input
-        handleChange(startIndex, pastedText);
+    const newValue = [...value];
+    // Start pasting from the first input box regardless of where the user pastes.
+    const startFrom = 0; 
+    for (let i = 0; i < pastedWords.length && (startFrom + i) < count; i++) {
+      newValue[startFrom + i] = pastedWords[i].trim().toLowerCase();
     }
+    onChange?.(newValue);
   };
 
   const words = value.length ? value : Array(count).fill("");
