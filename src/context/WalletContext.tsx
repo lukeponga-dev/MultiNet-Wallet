@@ -1,7 +1,7 @@
 
 "use client";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, ReactNode, useMemo } from 'react';
 import { Wallet } from "@/lib/types";
 import { useToast } from '@/hooks/use-toast';
 
@@ -178,11 +178,12 @@ export function useWallet() {
   if (!ctx) throw new Error("useWallet must be used within WalletProvider");
   const { activeWallet, ...rest } = ctx;
   
-  // A bit of a hack to inject the address into the network object for convenience
-  const activeNetworkWithAddress = {
+  // Memoize the activeNetwork object to prevent re-renders
+  const activeNetworkWithAddress = useMemo(() => ({
       ...ctx.activeNetwork,
       address: activeWallet?.address || ''
-  };
+  }), [ctx.activeNetwork, activeWallet]);
+
 
   return { ...rest, activeWallet, activeNetwork: activeNetworkWithAddress };
 }
