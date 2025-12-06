@@ -149,17 +149,19 @@ function getApiUrl(network: string): string | null {
     }
     const keyParam = etherscanKey ? `&apikey=${etherscanKey}` : "";
 
-    const apiUrls: { [key: string]: string } = {
-        ethereum: 'https://api.etherscan.io/api',
-        polygon: 'https://api.polygonscan.com/api',
-        base: 'https://api.basescan.org/api',
-        bnb: 'https://api.bscscan.com/api',
-        avalanche: 'https://api.avax.network/api',
+    const chainIds: { [key: string]: string } = {
+        ethereum: '1',
+        polygon: '137',
+        base: '8453',
+        bnb: '56',
+        avalanche: '43114',
     };
 
-    const baseUrl = apiUrls[network];
-    // Correctly constructs the URL for V2 of the API
-    return baseUrl ? `${baseUrl}?module=account&action=txlist&sort=desc${keyParam}` : null;
+    const chainId = chainIds[network];
+    if (!chainId) return null;
+
+    const baseUrl = 'https://api.etherscan.io/v2/api';
+    return `${baseUrl}?chainid=${chainId}&module=account&action=txlist&sort=desc${keyParam}`;
 }
 
 
