@@ -3,6 +3,7 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { Wallet } from "@/lib/types";
+import { useToast } from '@/hooks/use-toast';
 
 type Transaction = {
   hash: string;
@@ -28,6 +29,7 @@ type WalletContextType = {
   activeWallet: Wallet | null;
   transactions: Transaction[];
   addWallet: (wallet: Wallet) => void;
+  removeWallet: (walletId: string) => void;
   setTransactions: (txs: Transaction[]) => void;
   setActiveWallet: (walletId: string | null) => void;
   networks: Network[];
@@ -53,6 +55,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [activeWalletId, setActiveWalletId] = useState<string | null>(null);
   const [activeNetwork, setActiveNetwork] = useState<Network>(supportedNetworks[0]);
+  const { toast } = useToast();
 
   useEffect(() => {
     setIsClient(true);
@@ -128,6 +131,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const removeWallet = (walletIdToRemove: string) => {
+    const walletToRemove = wallets.find(w => w.id === walletIdToRemove);
+    if (!walletToRemove) return;
+
+    setWallets(prevWallets => prevWallets.filter(w => w.id !== walletIdToRemove));
+    toast({
+        title: "Wallet Removed",
+        description: `The wallet "${walletToRemove.name}" has been removed.`,
+    })
+  };
+
   const handleSetActiveWallet = (walletId: string | null) => {
     setActiveWalletId(walletId);
     setTransactions([]); 
@@ -145,7 +159,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         wallets, 
         activeWallet, 
         transactions, 
-        addWallet, 
+        addWallet,
+        removeWallet,
         setTransactions, 
         setActiveWallet: handleSetActiveWallet,
         networks: supportedNetworks,

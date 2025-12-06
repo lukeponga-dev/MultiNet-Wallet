@@ -8,7 +8,7 @@ import { NetworkPill, NetworkModal } from "@/components/network-selector";
 import { TxItem } from "@/components/dashboard/transaction-history-item";
 import Link from "next/link";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { PlusCircle, Wallet as WalletIcon } from "lucide-react";
+import { PlusCircle, Wallet as WalletIcon, Trash2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,7 +17,8 @@ import {
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
-  DropdownMenuPortal
+  DropdownMenuPortal,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu"
 import { useWallet } from "@/context/WalletContext";
 import { evm, sol } from "@/lib/wallet-engine";
@@ -26,11 +27,14 @@ import { DarkModeToggle } from "@/components/dashboard/dark-mode-toggle";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SendForm } from "@/components/dashboard/send-form";
 import { ReceiveView } from "@/components/dashboard/receive-view";
+import { RemoveWalletDialog } from "@/components/dashboard/remove-wallet-dialog";
+
 
 export default function Home() {
   const [netOpen, setNetOpen] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [isClient, setIsClient] = useState(false);
+  const [showRemoveDialog, setShowRemoveDialog] = useState(false);
 
   useEffect(() => {
     setIsClient(true);
@@ -40,6 +44,7 @@ export default function Home() {
     wallets, 
     activeWallet, 
     setActiveWallet, 
+    removeWallet,
     transactions, 
     setTransactions,
     networks,
@@ -77,6 +82,13 @@ export default function Home() {
 
   const hasWallets = wallets.length > 0;
   const otherWallets = wallets.filter(w => w.id !== activeWallet?.id);
+  
+  const handleRemoveWallet = () => {
+    if (activeWallet) {
+        removeWallet(activeWallet.id);
+    }
+    setShowRemoveDialog(false);
+  };
 
   if (!isClient) {
     return (
@@ -134,6 +146,15 @@ export default function Home() {
                         </DropdownMenuSubContent>
                         </DropdownMenuPortal>
                     </DropdownMenuSub>
+                )}
+                 {hasWallets && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => setShowRemoveDialog(true)} className="text-destructive focus:text-destructive focus:bg-destructive/10">
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Remove Wallet
+                    </DropdownMenuItem>
+                  </>
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
@@ -198,6 +219,13 @@ export default function Home() {
         networks={networks.filter(n => n.networkKey !== 'solana')}
         onSelect={(n) => { setActiveNetwork(n); setNetOpen(false); }}
         onClose={() => setNetOpen(false)}
+      />
+      
+      <RemoveWalletDialog
+        open={showRemoveDialog}
+        onClose={() => setShowRemoveDialog(false)}
+        onConfirm={handleRemoveWallet}
+        walletName={activeWallet?.name || ""}
       />
     </div>
   );
