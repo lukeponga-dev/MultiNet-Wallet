@@ -16,15 +16,15 @@ export function PhraseInput({ count = 12, value = [], onChange, errorIndex = nul
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     e.preventDefault();
     const pastedText = e.clipboardData.getData('text');
-    const pastedWords = pastedText.split(/\s+/).filter(Boolean);
+    const pastedWords = pastedText.trim().split(/\s+/).filter(Boolean);
     
-    const newValue = [...value];
-    // Always start pasting from the first input box for a better UX.
-    const startFrom = 0; 
-    for (let i = 0; i < pastedWords.length && (startFrom + i) < count; i++) {
-      newValue[startFrom + i] = pastedWords[i].trim().toLowerCase();
+    if (pastedWords.length > 0) {
+      const newValue = Array(count).fill('');
+      pastedWords.slice(0, count).forEach((word, index) => {
+        newValue[index] = word.trim().toLowerCase();
+      });
+      onChange?.(newValue);
     }
-    onChange?.(newValue);
   };
 
   const words = value.length ? value : Array(count).fill("");
