@@ -21,7 +21,7 @@ const fontHeadline = Space_Grotesk({
 
 
 export const metadata = {
-  title: 'Sleep Wallet',
+  title: 'MultiNet Wallet',
   description: 'A modern, secure crypto wallet.',
 };
 
