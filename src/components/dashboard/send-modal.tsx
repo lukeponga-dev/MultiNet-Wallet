@@ -26,6 +26,25 @@ export function SendModal({ open, onClose, wallet }: { open: boolean, onClose: (
 
         setLoading(true);
         try {
+            // Pre-flight balance check
+            let currentBalance;
+            if (wallet.type === 'evm') {
+                currentBalance = await evm.getBalance(wallet.address, activeNetwork.networkKey);
+            } else {
+                currentBalance = await sol.getBalance(wallet.address);
+            }
+
+            if (currentBalance < parseFloat(amount)) {
+                toast({
+                    variant: "destructive",
+                    title: "Insufficient Funds",
+                    description: `Your balance of ${currentBalance.toFixed(4)} ${activeNetwork.token} is not enough to send ${amount} ${activeNetwork.token}.`,
+                });
+                setLoading(false);
+                return;
+            }
+
+
             const password = "user-chosen-pass"; // IMPORTANT: In a real app, get this from a secure user input.
             const decryptedSecret = await decryptSecret(wallet.encryptedSecret.ciphertext, wallet.encryptedSecret.iv, password);
             
@@ -47,10 +66,14 @@ export function SendModal({ open, onClose, wallet }: { open: boolean, onClose: (
 
         } catch (e: any) {
             console.error("Send failed:", e);
+            let description = e.message || "An unknown error occurred.";
+            if (e.code === 'INSUFFICIENT_FUNDS') {
+                description = "You do not have enough funds to cover the transaction amount and network gas fees.";
+            }
             toast({
                 variant: "destructive",
                 title: "Send Failed",
-                description: e.message || "An unknown error occurred.",
+                description: description,
             });
         } finally {
             setLoading(false);
