@@ -19,10 +19,14 @@ export function PhraseInput({ count = 12, value = [], onChange, errorIndex = nul
     const pastedWords = pastedText.trim().split(/\s+/).filter(Boolean);
     
     if (pastedWords.length > 0) {
+      // Create a new array, starting with the existing words
       const newValue = Array(count).fill('');
-      pastedWords.slice(0, count).forEach((word, index) => {
-        newValue[index] = word.trim().toLowerCase();
+
+      // Distribute the pasted words into the array
+      pastedWords.slice(0, count).forEach((word, i) => {
+          newValue[i] = word.trim().toLowerCase();
       });
+
       onChange?.(newValue);
     }
   };

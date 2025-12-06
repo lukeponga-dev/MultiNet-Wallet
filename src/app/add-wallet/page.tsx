@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ClipboardPaste } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useWallet } from "@/context/WalletContext";
 import { importFromPhrase, importFromPrivateKey, encryptSecret } from "@/lib/wallet-engine";
@@ -83,6 +83,28 @@ export default function AddWallet() {
     }
   };
 
+  const handlePasteFromClipboard = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      const pastedWords = text.trim().split(/\s+/).filter(Boolean);
+      
+      if (pastedWords.length > 0) {
+        const newValue = Array(12).fill('');
+        pastedWords.slice(0, 12).forEach((word, index) => {
+          newValue[index] = word.trim().toLowerCase();
+        });
+        setWords(newValue);
+      }
+    } catch (err) {
+      console.error('Failed to read clipboard contents: ', err);
+      toast({
+        variant: "warning",
+        title: "Paste from button failed",
+        description: "Clipboard access is restricted on insecure sites (HTTP). Please paste directly into any input field.",
+      });
+    }
+  };
+
   return (
     <div className="mx-auto max-w-md p-6 space-y-6 bg-background text-foreground font-body">
       <header className="flex items-center gap-2">
@@ -100,7 +122,8 @@ export default function AddWallet() {
       {method === "phrase" ? (
         <div className="space-y-4">
           <div className="flex flex-col items-center gap-2">
-            <p className="text-sm text-muted-foreground text-center">Enter your 12 or 24-word recovery phrase. Paste the entire phrase into any box.</p>
+            <p className="text-sm text-muted-foreground text-center">Enter your 12 or 24-word recovery phrase.</p>
+            <Button variant="outline" size="sm" onClick={handlePasteFromClipboard}><ClipboardPaste className="mr-2 h-4 w-4" /> Paste from clipboard</Button>
           </div>
           <PhraseInput count={12} value={words} onChange={setWords} />
         </div>
