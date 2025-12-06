@@ -159,7 +159,7 @@ export default function Home() {
               </DropdownMenuContent>
             </DropdownMenu>
             <Avatar>
-              <AvatarFallback>U</AvatarFallback>
+              <AvatarFallback></AvatarFallback>
             </Avatar>
         </div>
       </header>
