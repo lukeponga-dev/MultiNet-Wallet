@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { Network } from "@/context/WalletContext";
 
 type AddNetworkFormProps = {
-    onSave: (network: Omit<Network, 'status' | 'isCustom' | 'networkKey'>) => void;
+    onSave: (network: Omit<Network, 'status' | 'isCustom' | 'networkKey' | 'lastChecked'>) => void;
     onCancel: () => void;
 }
 

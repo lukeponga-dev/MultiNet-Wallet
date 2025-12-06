@@ -114,7 +114,8 @@ export async function decryptSecret(ciphertextHex: string, ivHex: string, passwo
 
 function getApiUrl(network: Network): string | null {
     if (network.isCustom) {
-        return network.explorerUrl ? `${network.explorerUrl}/api` : null;
+        // Custom network API URLs might need a more robust configuration system
+        return null;
     }
     
     const etherscanKey = process.env.NEXT_PUBLIC_ETHERSCAN_KEY;
@@ -154,7 +155,10 @@ export const evm = {
   },
   async getHistory(address: string, network: Network) {
     const baseUrl = getApiUrl(network);
-    if (!baseUrl) return [];
+    if (!baseUrl) {
+      console.warn(`Transaction history is not available for custom network "${network.name}" without an explorer API URL.`);
+      return [];
+    };
 
     const url = `${baseUrl}&address=${address}&startblock=0&endblock=99999999`;
     try {
@@ -186,6 +190,25 @@ export const evm = {
     } catch(e) {
         console.error("Failed to fetch EVM history:", e);
         return [];
+    }
+  },
+  async pingRpc(rpcUrl: string): Promise<boolean> {
+    try {
+      const res = await fetch(rpcUrl, {
+        method: 'POST',
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          method: 'eth_chainId',
+          params: [],
+          id: 1,
+        }),
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (!res.ok) return false;
+      const json = await res.json();
+      return !!json.result;
+    } catch {
+      return false;
     }
   }
 };

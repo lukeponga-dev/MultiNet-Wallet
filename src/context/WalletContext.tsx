@@ -4,6 +4,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useMemo } from 'react';
 import { Wallet } from "@/lib/types";
 import { useToast } from '@/hooks/use-toast';
+import { evm } from '@/lib/wallet-engine';
 
 type Transaction = {
   hash: string;
@@ -19,11 +20,12 @@ export type Network = {
     name: string;
     token: string;
     chainId: number;
-    status: "Connected" | "Healthy" | "Unknown";
+    status: 'healthy' | 'degraded' | 'offline' | 'unknown';
     networkKey: string; // "ethereum", "polygon", etc. or a custom identifier
     rpcUrl: string;
     explorerUrl?: string;
     isCustom?: boolean;
+    lastChecked?: number; // Timestamp of the last health check
 };
 
 
@@ -44,7 +46,7 @@ type WalletContextType = {
 
 const WalletContext = createContext<WalletContextType | undefined>(undefined);
 
-const defaultNetworks: Omit<Network, 'status'>[] = [
+const defaultNetworks: Omit<Network, 'status' | 'lastChecked'>[] = [
     { name: "Ethereum", token: "ETH", chainId: 1, networkKey: "ethereum", rpcUrl: "https://eth-mainnet.public.blastapi.io", explorerUrl: "https://etherscan.io" },
     { name: "Polygon", token: "MATIC", chainId: 137, networkKey: "polygon", rpcUrl: "https://polygon-mainnet.public.blastapi.io", explorerUrl: "https://polygonscan.com" },
     { name: "Solana", token: "SOL", chainId: -1, networkKey: "solana", rpcUrl: "https://api.mainnet-beta.solana.com", explorerUrl: "https://solscan.io" },
@@ -59,8 +61,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [activeWalletId, setActiveWalletId] = useState<string | null>(null);
   
-  const [networks, setNetworks] = useState<Network[]>(() => defaultNetworks.map(n => ({...n, status: 'Unknown'})));
-  const [activeNetwork, setActiveNetworkInternal] = useState<Network>(() => networks.find(n => n.networkKey === 'ethereum') || {...defaultNetworks[0], status: 'Unknown'});
+  const [networks, setNetworks] = useState<Network[]>(() => defaultNetworks.map(n => ({...n, status: 'unknown'})));
+  const [activeNetwork, setActiveNetworkInternal] = useState<Network>(() => networks.find(n => n.networkKey === 'ethereum') || {...defaultNetworks[0], status: 'unknown'});
 
   const { toast } = useToast();
 
@@ -81,8 +83,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     
     // Custom Networks
     const savedNetworks = localStorage.getItem('customNetworks');
-    const customNetworks = savedNetworks ? JSON.parse(savedNetworks) : [];
-    const allNetworks = [...defaultNetworks.map(n => ({...n, status: 'Unknown'})), ...customNetworks];
+    const customNetworks = savedNetworks ? JSON.parse(savedNetworks).map((n:any) => ({...n, status: 'unknown'})) : [];
+    const allNetworks = [...defaultNetworks.map(n => ({...n, status: 'unknown'})), ...customNetworks];
     setNetworks(allNetworks);
     
     // Active Network
@@ -93,6 +95,32 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
 
   }, []);
+
+  // Effect for checking network health
+  useEffect(() => {
+    if (!isClient) return;
+
+    const checkNetworkHealth = async () => {
+        const now = Date.now();
+        const updatedNetworks = await Promise.all(networks.map(async (network) => {
+            // Re-check every 5 minutes
+            if (network.networkKey !== 'solana' && (!network.lastChecked || now - network.lastChecked > 300000)) {
+                const isHealthy = await evm.pingRpc(network.rpcUrl);
+                return { ...network, status: isHealthy ? 'healthy' : 'offline', lastChecked: now };
+            }
+            if (network.networkKey === 'solana') {
+                return {...network, status: 'healthy'} // Assume Solana is healthy for now
+            }
+            return network;
+        }));
+        setNetworks(updatedNetworks);
+    };
+
+    checkNetworkHealth();
+    // We can also set an interval to periodically check health
+    const interval = setInterval(checkNetworkHealth, 60000); // Check every minute
+    return () => clearInterval(interval);
+  }, [isClient]);
 
   const activeWallet = wallets.find(w => w.id === activeWalletId) || (wallets.length > 0 ? wallets[0] : null);
 
@@ -137,8 +165,6 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         } else if (activeWallet.type === 'evm') {
             const walletNetwork = networks.find(n => n.networkKey === activeWallet.network);
             if(walletNetwork && activeNetwork.networkKey !== walletNetwork.networkKey) {
-                // This case is less common now that active network is persisted.
-                // It handles syncing if localStorage gets out of sync.
                 setActiveNetworkInternal(walletNetwork);
             }
         }
@@ -168,8 +194,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     })
   };
 
-  const addNetwork = (network: Omit<Network, 'status'>) => {
-    const newNetwork: Network = { ...network, status: 'Unknown', isCustom: true };
+  const addNetwork = async (network: Omit<Network, 'status' | 'lastChecked'>) => {
+    const isHealthy = await evm.pingRpc(network.rpcUrl);
+    if (!isHealthy) {
+        toast({ variant: 'error', title: "RPC Unresponsive", description: "Could not connect to the provided RPC URL."});
+    }
+
+    const newNetwork: Network = { ...network, status: isHealthy ? 'healthy' : 'offline', isCustom: true, lastChecked: Date.now() };
     setNetworks(prev => {
         const updatedNetworks = [...prev, newNetwork];
         const customNetworks = updatedNetworks.filter(n => n.isCustom);
@@ -199,6 +230,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         });
         return;
     }
+    
+    if (network.status === 'offline') {
+        toast({
+            variant: 'error',
+            title: 'Network Offline',
+            description: 'This network appears to be offline. Please try again later or choose another network.'
+        });
+        return;
+    }
+    
     setActiveNetworkInternal(network);
     setTransactions([]); // Clear history on network change
     if(isClient) {
@@ -236,10 +277,13 @@ export function useWallet() {
   const { activeWallet, ...rest } = ctx;
   
   // Memoize the activeNetwork object to prevent re-renders
-  const activeNetworkWithAddress = useMemo(() => ({
-      ...ctx.activeNetwork,
-      address: activeWallet?.address || ''
-  }), [ctx.activeNetwork, activeWallet]);
+  const activeNetworkWithAddress = useMemo(() => {
+    const currentActive = rest.networks.find(n => n.networkKey === rest.activeNetwork.networkKey) || rest.activeNetwork;
+    return {
+        ...currentActive,
+        address: activeWallet?.address || ''
+    }
+  }, [rest.activeNetwork, rest.networks, activeWallet]);
 
 
   return { ...rest, activeWallet, activeNetwork: activeNetworkWithAddress };
