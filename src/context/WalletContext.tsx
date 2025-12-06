@@ -117,9 +117,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
             });
 
             Promise.all(promises).then(updatedNetworks => {
-                if (JSON.stringify(currentNetworks) !== JSON.stringify(updatedNetworks)) {
-                    setNetworks(updatedNetworks);
-                }
+                setNetworks(prevNetworks => {
+                  if (JSON.stringify(prevNetworks) !== JSON.stringify(updatedNetworks)) {
+                      return updatedNetworks;
+                  }
+                  return prevNetworks;
+                });
             });
             
             return currentNetworks;
