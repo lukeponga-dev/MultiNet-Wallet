@@ -102,25 +102,34 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
     const checkNetworkHealth = async () => {
         const now = Date.now();
-        const updatedNetworks = await Promise.all(networks.map(async (network) => {
-            // Re-check every 5 minutes
-            if (network.networkKey !== 'solana' && (!network.lastChecked || now - network.lastChecked > 300000)) {
-                const isHealthy = await evm.pingRpc(network.rpcUrl);
-                return { ...network, status: isHealthy ? 'healthy' : 'offline', lastChecked: now };
-            }
-            if (network.networkKey === 'solana') {
-                return {...network, status: 'healthy'} // Assume Solana is healthy for now
-            }
-            return network;
-        }));
-        setNetworks(updatedNetworks);
+        // Use setNetworks with a function to get the latest state
+        setNetworks(currentNetworks => 
+            Promise.all(currentNetworks.map(async (network) => {
+                // Re-check every 5 minutes
+                if (network.networkKey !== 'solana' && (!network.lastChecked || now - network.lastChecked > 300000)) {
+                    const isHealthy = await evm.pingRpc(network.rpcUrl);
+                    return { ...network, status: isHealthy ? 'healthy' : 'offline', lastChecked: now };
+                }
+                if (network.networkKey === 'solana') {
+                    // Solana health check isn't implemented, so we don't need to change its status
+                    return network.status !== 'healthy' ? {...network, status: 'healthy'} : network;
+                }
+                return network;
+            })).then(updatedNetworks => {
+                // Only update state if there are actual changes
+                if (JSON.stringify(currentNetworks) !== JSON.stringify(updatedNetworks)) {
+                    return updatedNetworks;
+                }
+                return currentNetworks;
+            })
+        );
     };
 
     checkNetworkHealth();
     // We can also set an interval to periodically check health
     const interval = setInterval(checkNetworkHealth, 60000); // Check every minute
     return () => clearInterval(interval);
-  }, [isClient, networks]);
+  }, [isClient]);
 
   const activeWallet = wallets.find(w => w.id === activeWalletId) || (wallets.length > 0 ? wallets[0] : null);
 
