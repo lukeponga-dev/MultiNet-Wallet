@@ -100,11 +100,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isClient) return;
 
-    const checkNetworkHealth = async () => {
+    const checkNetworkHealth = () => {
         const now = Date.now();
-        // Use setNetworks with a function to get the latest state
-        setNetworks(currentNetworks => 
-            Promise.all(currentNetworks.map(async (network) => {
+        setNetworks(currentNetworks => {
+            const promises = currentNetworks.map(async (network) => {
                 // Re-check every 5 minutes
                 if (network.networkKey !== 'solana' && (!network.lastChecked || now - network.lastChecked > 300000)) {
                     const isHealthy = await evm.pingRpc(network.rpcUrl);
@@ -115,14 +114,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
                     return network.status !== 'healthy' ? {...network, status: 'healthy'} : network;
                 }
                 return network;
-            })).then(updatedNetworks => {
-                // Only update state if there are actual changes
+            });
+
+            Promise.all(promises).then(updatedNetworks => {
                 if (JSON.stringify(currentNetworks) !== JSON.stringify(updatedNetworks)) {
-                    return updatedNetworks;
+                    setNetworks(updatedNetworks);
                 }
-                return currentNetworks;
-            })
-        );
+            });
+            
+            return currentNetworks;
+        });
     };
 
     checkNetworkHealth();
@@ -209,7 +210,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         toast({ variant: 'error', title: "RPC Unresponsive", description: "Could not connect to the provided RPC URL."});
     }
 
-    const newNetwork: Network = { ...network, status: isHealthy ? 'healthy' : 'offline', isCustom: true, lastChecked: Date.now() };
+    const newNetwork: Network = { ...network, networkKey: `custom-${network.chainId}`, status: isHealthy ? 'healthy' : 'offline', isCustom: true, lastChecked: Date.now() };
     setNetworks(prev => {
         const updatedNetworks = [...prev, newNetwork];
         const customNetworks = updatedNetworks.filter(n => n.isCustom);
