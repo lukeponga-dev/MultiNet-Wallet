@@ -13,13 +13,13 @@ export function PhraseInput({ count = 12, value = [], onChange, errorIndex = nul
     onChange?.(newValue);
   };
   
-  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>, startIndex: number) => {
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     e.preventDefault();
     const pastedText = e.clipboardData.getData('text');
     const pastedWords = pastedText.split(/\s+/).filter(Boolean);
     
     const newValue = [...value];
-    // Start pasting from the first input box regardless of where the user pastes.
+    // Always start pasting from the first input box for a better UX.
     const startFrom = 0; 
     for (let i = 0; i < pastedWords.length && (startFrom + i) < count; i++) {
       newValue[startFrom + i] = pastedWords[i].trim().toLowerCase();
@@ -46,7 +46,7 @@ export function PhraseInput({ count = 12, value = [], onChange, errorIndex = nul
             placeholder="word"
             value={w}
             onChange={(e) => handleChange(i, e.target.value)}
-            onPaste={(e) => handlePaste(e, i)}
+            onPaste={handlePaste}
           />
         </div>
       ))}
