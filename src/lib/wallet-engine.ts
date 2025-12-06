@@ -149,19 +149,18 @@ function getApiUrl(network: string): string | null {
     }
     const keyParam = etherscanKey ? `&apikey=${etherscanKey}` : "";
 
-    const chainIds: { [key: string]: string } = {
-        ethereum: '1',
-        polygon: '137',
-        base: '8453',
-        bnb: '56',
-        avalanche: '43114',
+    const apiUrls: { [key: string]: string } = {
+        ethereum: 'https://api.etherscan.io/api',
+        polygon: 'https://api.polygonscan.com/api',
+        base: 'https://api.basescan.org/api',
+        bnb: 'https://api.bscscan.org/api',
+        avalanche: 'https://api.snowtrace.io/api',
     };
 
-    const chainId = chainIds[network];
-    if (!chainId) return null;
+    const baseUrl = apiUrls[network];
+    if (!baseUrl) return null;
     
-    const baseUrl = 'https://api.etherscan.io/api';
-    return `${baseUrl}?module=account&action=txlist&sort=desc&chainid=${chainId}${keyParam}`;
+    return `${baseUrl}?module=account&action=txlist&sort=desc${keyParam}`;
 }
 
 
@@ -298,9 +297,3 @@ export const sol = {
       }
   }
 };
-
-    
-
-    
-
-    
