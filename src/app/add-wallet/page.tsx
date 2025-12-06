@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Clipboard } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useWallet } from "@/context/WalletContext";
 import { importFromPhrase, importFromPrivateKey, encryptSecret } from "@/lib/wallet-engine";
@@ -30,6 +30,27 @@ export default function AddWallet() {
   const validPhrase = words.every(w => w.length > 0);
   const validKey = pk.length > 60; // Basic private key length check
   const canContinue = method === "phrase" ? validPhrase : validKey;
+
+  const handlePasteFromClipboard = async () => {
+    try {
+        const text = await navigator.clipboard.readText();
+        const pastedWords = text.trim().split(/\s+/).filter(Boolean);
+        if (pastedWords.length > 0) {
+            const newWords = [...words];
+            pastedWords.slice(0, 12).forEach((word, index) => {
+                newWords[index] = word;
+            });
+            setWords(newWords);
+            toast({ title: "Pasted from clipboard!" });
+        } else {
+            toast({ variant: "error", title: "Clipboard is empty or contains no words." });
+        }
+    } catch (err) {
+        console.error('Failed to read clipboard contents: ', err);
+        toast({ variant: "error", title: "Could not paste from clipboard." });
+    }
+  };
+
 
   const handleContinue = async () => {
     try {
@@ -98,8 +119,14 @@ export default function AddWallet() {
       </div>
 
       {method === "phrase" ? (
-        <div className="space-y-2">
-          <p className="text-sm text-muted-foreground text-center">Enter your 12 or 24-word recovery phrase. We never upload or share your words.</p>
+        <div className="space-y-4">
+          <div className="flex flex-col items-center gap-2">
+            <p className="text-sm text-muted-foreground text-center">Enter your 12 or 24-word recovery phrase. We never upload or share your words.</p>
+             <Button variant="link" onClick={handlePasteFromClipboard}>
+                <Clipboard className="mr-2 h-4 w-4" />
+                Paste from clipboard
+            </Button>
+          </div>
           <PhraseInput count={12} value={words} onChange={setWords} />
         </div>
       ) : (
