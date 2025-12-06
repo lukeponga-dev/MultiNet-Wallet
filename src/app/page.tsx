@@ -28,6 +28,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SendForm } from "@/components/dashboard/send-form";
 import { ReceiveView } from "@/components/dashboard/receive-view";
 import { RemoveWalletDialog } from "@/components/dashboard/remove-wallet-dialog";
+import { Identicon } from "@/components/dashboard/identicon";
 
 
 export default function Home() {
@@ -159,7 +160,9 @@ export default function Home() {
               </DropdownMenuContent>
             </DropdownMenu>
             <Avatar>
-              <AvatarFallback></AvatarFallback>
+              <AvatarFallback>
+                {activeWallet && <Identicon address={activeWallet.address} />}
+              </AvatarFallback>
             </Avatar>
         </div>
       </header>
