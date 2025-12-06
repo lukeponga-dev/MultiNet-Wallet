@@ -40,7 +40,7 @@ type WalletContextType = {
   networks: Network[];
   activeNetwork: Network;
   setActiveNetwork: (network: Network) => void;
-  addNetwork: (network: Omit<Network, 'status'>) => void;
+  addNetwork: (network: Omit<Network, 'status' | 'isCustom' | 'networkKey' | 'lastChecked'>) => void;
   isClient: boolean;
 };
 
@@ -120,7 +120,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // We can also set an interval to periodically check health
     const interval = setInterval(checkNetworkHealth, 60000); // Check every minute
     return () => clearInterval(interval);
-  }, [isClient]);
+  }, [isClient, networks]);
 
   const activeWallet = wallets.find(w => w.id === activeWalletId) || (wallets.length > 0 ? wallets[0] : null);
 
@@ -170,7 +170,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeWallet]);
+  }, [activeWallet, networks]);
 
 
   const addWallet = (wallet: Wallet) => {
