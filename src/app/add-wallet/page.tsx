@@ -58,6 +58,7 @@ export default function AddWallet() {
         addWallet(newWallet);
 
         toast({
+            variant: "success",
             title: "Wallet Imported!",
             description: "Your wallet has been securely added.",
         });
@@ -67,7 +68,7 @@ export default function AddWallet() {
     } catch (e: any) {
         console.error("Failed to import wallet:", e);
         toast({
-            variant: "destructive",
+            variant: "error",
             title: "Import Failed",
             description: e.message || "An unexpected error occurred.",
         });

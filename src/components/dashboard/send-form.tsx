@@ -21,7 +21,7 @@ export function SendForm({ wallet }: { wallet: Wallet }) {
 
     const handleSend = async () => {
         if (!to || !amount) {
-            toast({ variant: "destructive", title: "Missing fields", description: "Please enter a recipient and amount." });
+            toast({ variant: "error", title: "Missing fields", description: "Please enter a recipient and amount." });
             return;
         }
 
@@ -37,7 +37,7 @@ export function SendForm({ wallet }: { wallet: Wallet }) {
 
             if (currentBalance < parseFloat(amount)) {
                 toast({
-                    variant: "destructive",
+                    variant: "error",
                     title: "Insufficient Funds",
                     description: `Your balance of ${currentBalance.toFixed(4)} ${activeNetwork.token} is not enough to send ${amount} ${activeNetwork.token}.`,
                 });
@@ -74,7 +74,7 @@ export function SendForm({ wallet }: { wallet: Wallet }) {
                 description = "You do not have enough funds to cover the transaction amount and network gas fees.";
             }
             toast({
-                variant: "destructive",
+                variant: "error",
                 title: "Send Failed",
                 description: description,
             });
@@ -102,7 +102,7 @@ export function SendForm({ wallet }: { wallet: Wallet }) {
                 </div>
             </CardContent>
             <CardFooter>
-                 <Button onClick={handleSend} disabled={loading} className="w-full">
+                 <Button onClick={handleSend} disabled={loading} className="w-full" variant="success">
                     <ArrowUpRight className="mr-2 h-4 w-4" />
                     {loading ? "Sending..." : "Send"}
                 </Button>

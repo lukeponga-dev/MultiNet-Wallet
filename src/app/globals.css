@@ -5,48 +5,60 @@
 
 @layer base {
   :root {
-    --background: 210 40% 98%;
+    --background: 0 0% 98%;
     --foreground: 222.2 84% 4.9%;
-    --card: 210 40% 98%;
+    --card: 0 0% 100%;
     --card-foreground: 222.2 84% 4.9%;
-    --popover: 210 40% 98%;
+    --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
-    --primary: 204 96% 47%; /* MetaMask Blue */
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 91%;
+    --primary: 244 81% 59%; /* Strong Blue */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 13% 91%;
     --secondary-foreground: 222.2 47.4% 11.2%;
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.4 16.3% 46.9%;
     --accent: 210 40% 91%;
     --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 12 93% 62%; /* Error Red */
+    --destructive-foreground: 0 0% 100%;
+    --success: 142 71% 45%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 222.2 47.4% 11.2%;
+    --info: 210 93% 62%;
+    --info-foreground: 0 0% 100%;
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 204 96% 47%;
+    --ring: 244 81% 59%;
     --radius: 0.5rem;
   }
 
   .dark {
-    --background: 0 0% 12%; /* MetaMask Dark Gray */
+    --background: 224 71% 4%;
     --foreground: 210 40% 98%;
-    --card: 0 0% 16%;
+    --card: 222 47% 11%;
     --card-foreground: 210 40% 98%;
-    --popover: 0 0% 12%;
+    --popover: 224 71% 4%;
     --popover-foreground: 210 40% 98%;
-    --primary: 204 96% 55%; /* MetaMask Blue - slightly lighter for dark mode */
-    --primary-foreground: 0 0% 10%;
-    --secondary: 0 0% 24%;
+    --primary: 244 81% 69%;
+    --primary-foreground: 222.2 84% 4.9%;
+    --secondary: 217 33% 17%;
     --secondary-foreground: 210 40% 98%;
-    --muted: 0 0% 24%;
+    --muted: 217 33% 17%;
     --muted-foreground: 215 20.2% 65.1%;
-    --accent: 0 0% 24%;
+    --accent: 217 33% 17%;
     --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 0 0% 24%;
-    --input: 0 0% 24%;
-    --ring: 204 96% 55%;
+    --destructive: 12 93% 72%;
+    --destructive-foreground: 222.2 84% 4.9%;
+    --success: 142 71% 55%;
+    --success-foreground: 222.2 84% 4.9%;
+    --warning: 38 92% 60%;
+    --warning-foreground: 222.2 84% 4.9%;
+    --info: 210 93% 72%;
+    --info-foreground: 222.2 84% 4.9%;
+    --border: 217 33% 17%;
+    --input: 217 33% 17%;
+    --ring: 244 81% 69%;
   }
 }
 

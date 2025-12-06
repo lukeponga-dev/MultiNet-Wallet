@@ -51,7 +51,7 @@ export default function CreateWallet() {
 
     if (!valid) {
       toast({
-        variant: "destructive",
+        variant: "error",
         title: "Confirmation failed",
         description: "The words you entered do not match. Please try again.",
       });
@@ -86,6 +86,7 @@ export default function CreateWallet() {
         addWallet(newWallet);
 
         toast({
+            variant: "success",
             title: "Wallet created!",
             description: "Your new wallet has been securely saved.",
         });
@@ -94,7 +95,7 @@ export default function CreateWallet() {
     } catch (e: any) {
         console.error("Failed to create wallet:", e);
         toast({
-            variant: "destructive",
+            variant: "error",
             title: "Creation Failed",
             description: e.message || "An unexpected error occurred.",
         });
